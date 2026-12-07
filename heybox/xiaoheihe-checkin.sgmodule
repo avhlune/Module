@@ -2,7 +2,7 @@
 #!desc=打开小黑盒App自动获取Cookie与签名参数，按设定时间每日定时发起签到。只有在登录态变化时才提示保存一次；签到成功全静默，失败才推送，失败后恢复补一条。凭据仅存本机，通知内容脱敏。
 #!version=v1.1.0
 #!category=签到
-#!author=6otho（Surge 适配：yiyu12138）
+#!author=6otho（Surge 适配：avhlune）
 #!homepage=https://raw.githubusercontent.com/6otho/Loon_tool/refs/heads/main/Js/heybox.js
 #!arguments=cron_time:30 8 * * *,policy:Proxy
 #!arguments-desc=【cron_time】\n功能说明：每日定时签到任务的执行时间。\n配置方法：填写五段 cron（分 时 日 月 周），用空格分隔，写入时保留外层英文引号。\n取值示例：\n· 30 8 * * *：每天 08:30（默认）\n· 0 8 * * *：每天 08:00\n注意事项：只负责触发签到；抓包由 http-request 脚本按需触发，与 cron 无关。\n\n【policy】\n功能说明：api.xiaoheihe.cn 的流量策略组，决定抓取与签到请求走哪条线路。\n配置方法：填写本机已存在且完全同名的策略组或策略名，默认 Proxy。\n\n————\n\n整体备注：\n· 数据来源：api.xiaoheihe.cn 的 account/home_v2 与 task/sign 接口\n· 通知策略：Cookie 变化才提示；签到成功静默，失败才推送；失败后首次成功补一条「已恢复」\n· 想每天都收成功通知：把 cron 脚本的 argument 改成 notify_ok=true\n· 执行方式：单脚本双模式，靠 $request 是否存在区分抓包与签到\n· 隐私安全：凭据仅存本机 Surge 存储，通知只显示状态，不含认证参数
@@ -11,8 +11,8 @@
 DOMAIN-SUFFIX,api.xiaoheihe.cn,{{{policy}}}
 
 [Script]
-小黑盒获取Cookie = type=http-request,pattern=^https:\/\/api\.xiaoheihe\.cn\/(account\/home_v2|task\/sign),requires-body=false,timeout=10,script-update-interval=86400,script-path=https://raw.githubusercontent.com/yiyu12138/Module/main/heybox/heybox.js
-小黑盒每日签到 = type=cron,cronexp="{{{cron_time}}}",timeout=120,script-update-interval=86400,script-path=https://raw.githubusercontent.com/yiyu12138/Module/main/heybox/heybox.js,argument=notify_ok=false,wake-system=1
+小黑盒获取Cookie = type=http-request,pattern=^https:\/\/api\.xiaoheihe\.cn\/(account\/home_v2|task\/sign),requires-body=false,timeout=10,script-update-interval=86400,script-path=https://raw.githubusercontent.com/avhlune/Module/main/heybox/heybox.js
+小黑盒每日签到 = type=cron,cronexp="{{{cron_time}}}",timeout=120,script-update-interval=86400,script-path=https://raw.githubusercontent.com/avhlune/Module/main/heybox/heybox.js,argument=notify_ok=false,wake-system=1
 
 [MITM]
 hostname = %APPEND% api.xiaoheihe.cn

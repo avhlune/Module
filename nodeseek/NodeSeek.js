@@ -2,7 +2,7 @@
  * NodeSeek Cookie 捕获 + 每日签到（Surge 版）
  * 原作：Curtinp118 / Nullwhy
  * 来源：https://github.com/Nullwhy/Egern
- * Surge 适配：yiyu12138
+ * Surge 适配：avhlune
  *
  * 通知策略（2026-12 改）：
  *   - Cookie 只在「登录态真的变了」时提示一次，之后浏览页面全静默
