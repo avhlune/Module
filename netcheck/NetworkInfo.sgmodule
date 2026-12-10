@@ -1,18 +1,18 @@
 #!name=网络信息 · IP 纯净度
-#!desc=合并展示国内直连、代理落地与 IPPure 纯净度评分。以 ip-api.com 为真实落地参考并反查代理策略，若 IPPure 出口与落地不同则自动标注提示，避免分流误导。
+#!desc=按经典网络信息面板排版，合并展示国内直连、代理入口、真实落地与 IPPure 纯净度评分。以 ip-api.com 为真实落地参考并自动追踪最终节点名，若 IPPure 出口与落地不同则自动分栏标注提示。
 #!category=网络检测
 #!author=avhlune
 #!homepage=https://github.com/avhlune/Module
-#!arguments=Proxy:跟随规则,MarkIP:false,ShowDirect:true,ShowEntrance:false,ShowIPv6:false
-#!arguments-desc=Proxy：检测指定策略组或节点；填「跟随规则」按 Surge 分流规则走\nMarkIP：IP 打码（true / false），默认 false\nShowDirect：显示国内直连信息（true / false），默认 true\nShowEntrance：显示代理入口信息（true / false），默认 false\nShowIPv6：显示 IPv6 地址（true / false），默认 false
+#!arguments=Proxy:跟随规则,MarkIP:false,ShowDirect:true,ShowEntrance:true,ShowIPv6:false,ShowTime:true
+#!arguments-desc=Proxy：检测指定策略组或节点；填「跟随规则」按 Surge 分流规则走\nMarkIP：IP 打码（true / false），默认 false\nShowDirect：显示国内直连信息（true / false），默认 true\nShowEntrance：显示代理入口信息（true / false），默认 true\nShowIPv6：显示 IPv6 地址（true / false），默认 false\nShowTime：末尾显示执行时间（true / false），默认 true
 
 [Rule]
-DOMAIN,myip.ipip.net,DIRECT
+DOMAIN-SUFFIX,ipip.net,DIRECT
 DOMAIN-SUFFIX,speedtest.cn,DIRECT
 DOMAIN,ipv6.ddnspod.com,DIRECT
 
 [Panel]
-NetworkInfo-Panel = script-name=network-info-panel, title=网络信息, content=检测中…, style=info, update-interval=300
+NetworkInfo-Panel = script-name=network-info-panel, title=网络信息, content=检测中…, update-interval=300
 
 [Script]
-network-info-panel = type=generic, timeout=15, argument=Proxy={{{Proxy}}}&MarkIP={{{MarkIP}}}&ShowDirect={{{ShowDirect}}}&ShowEntrance={{{ShowEntrance}}}&ShowIPv6={{{ShowIPv6}}}, script-path=https://raw.githubusercontent.com/avhlune/Module/main/netcheck/NetworkInfo.js, script-update-interval=86400
+network-info-panel = type=generic, timeout=15, argument=Proxy={{{Proxy}}}&MarkIP={{{MarkIP}}}&ShowDirect={{{ShowDirect}}}&ShowEntrance={{{ShowEntrance}}}&ShowIPv6={{{ShowIPv6}}}&ShowTime={{{ShowTime}}}, script-path=https://raw.githubusercontent.com/avhlune/Module/main/netcheck/NetworkInfo.js, script-update-interval=86400

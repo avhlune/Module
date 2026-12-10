@@ -1,23 +1,24 @@
 /**
  * 网络信息 · IP 纯净度（Surge 面板合并版）
  *
- * 合并功能：
- *   1. 国内直连：优先 myip.ipip.net（失败降级 speedtest.cn），展示本机直连 IP、地区、运营商
- *   2. 代理落地：查询 ip-api.com 获取日常外网真实落地 IP、中文地区、运营商，并反查 Surge 命中策略与可选入口
- *   3. IP 纯净度：查询 IPPure（评分/分档/住宅或机房/原生或广播/ASN）+ RIPEstat 持有者（30 天缓存）
- *      - 与落地 IP 一致：无缝合并展示，不重复列出 IP
- *      - 与落地 IP 不一致：明确标注「与落地不同」，避免机场分流误导
+ * 排版风格：参考经典「网络信息」面板（无左侧图标占位，全宽展示），合并冗余行并融入 IPPure 纯净度
+ *   - 标题：代理策略: <最终节点名>（自动追踪策略组到实际落地节点）
+ *   - 直连：优先 myip.ipip.net（失败降级 speedtest.cn），位置与运营商合并为一行
+ *   - 入口：国内入口优先 speedtest.cn 精准定位，海外入口用 ip-api.com，合并为 2 行
+ *   - 落地：ip-api.com 真实出口 + 运营商(ASN) 合并 + IPPure 纯净度/属性/来源合并
+ *   - 若 IPPure 出口与落地 IP 不同，自动拆出纯净度区并标注「与落地不同」
  *
  * 参数（模块里配置）：
  *   Proxy        指定策略组或节点；默认「跟随规则」按 Surge 规则走
  *   MarkIP       IP 打码（true / false），默认 false
  *   ShowDirect   显示国内直连区块（true / false），默认 true
- *   ShowEntrance 显示代理入口区块（true / false），默认 false
+ *   ShowEntrance 显示代理入口区块（true / false），默认 true
  *   ShowIPv6     显示直连与落地 IPv6（true / false），默认 false
+ *   ShowTime     末尾显示执行时间（true / false），默认 true
  */
 
-const DIRECT_URL = 'https://myip.ipip.net/json';
-const DIRECT_FALLBACK_URL = 'https://api-v3.speedtest.cn/ip';
+const DIRECT_URL = 'https://myip4.ipip.net/json';
+const SPEEDTEST_IP_URL = 'https://api-v3.speedtest.cn/ip';
 const DIRECT_V6_URL = 'https://ipv6.ddnspod.com';
 const LANDING_V6_URL = 'https://ipv6.icanhazip.com';
 const IPAPI_FIELDS = 'status,country,countryCode,regionName,city,isp,org,as,hosting,proxy,mobile,query';
@@ -32,21 +33,15 @@ const ASN_RETRY = 3600 * 1000;
 
 const FOLLOW_RULES = '跟随规则';
 const DEFAULT_TITLE = '网络信息';
-const ICON_SHIELD = 'shield.lefthalf.filled';
-const ICON_NETWORK = 'network';
-const ICON_ERROR = 'exclamationmark.triangle.fill';
-const COLOR_BLUE = '#007AFF';
-const COLOR_GRAY = '#8E8E93';
-const COLOR_ERROR = '#FF3B30';
 
-// IPPure 官网 6 档分色
+// IPPure 官网 6 档分色圆点
 const BANDS = [
-  { max: 15, name: '极度纯净', color: '#166534' },
-  { max: 25, name: '纯净', color: '#22C55E' },
-  { max: 40, name: '中性', color: '#84CC16' },
-  { max: 50, name: '轻度风险', color: '#EAB308' },
-  { max: 70, name: '中度风险', color: '#F97316' },
-  { max: 100, name: '极度风险', color: '#DC2626' },
+  { max: 15, name: '极度纯净', dot: '🟢' },
+  { max: 25, name: '纯净', dot: '🟢' },
+  { max: 40, name: '中性', dot: '🟢' },
+  { max: 50, name: '轻度风险', dot: '🟡' },
+  { max: 70, name: '中度风险', dot: '🟠' },
+  { max: 100, name: '极度风险', dot: '🔴' },
 ];
 
 const COUNTRY_ZH = {
@@ -72,15 +67,16 @@ const CN_ISP_MAP = {
 // ───────────────────────────── 参数 ─────────────────────────────
 
 function readArgs(input) {
-  const keys = ['Proxy', 'MarkIP', 'ShowDirect', 'ShowEntrance', 'ShowIPv6'];
+  const keys = ['Proxy', 'MarkIP', 'ShowDirect', 'ShowEntrance', 'ShowIPv6', 'ShowTime'];
   const args = splitArgs(input, keys);
   const proxy = clean(args.Proxy);
   return {
     policy: !proxy || proxy === FOLLOW_RULES ? '' : proxy,
     markIP: parseBool(args.MarkIP, false),
     showDirect: parseBool(args.ShowDirect, true),
-    showEntrance: parseBool(args.ShowEntrance, false),
+    showEntrance: parseBool(args.ShowEntrance, true),
     showIPv6: parseBool(args.ShowIPv6, false),
+    showTime: parseBool(args.ShowTime, true),
   };
 }
 
@@ -148,7 +144,24 @@ function httpAPI(method, path, body) {
   });
 }
 
-// ───────────────────────────── 国内直连 ─────────────────────────────
+// ───────────────────────────── 国内直连与国内 IP 归属 ─────────────────────────────
+
+async function fetchSpeedtestIp(ip) {
+  const url = ip ? `${SPEEDTEST_IP_URL}?ip=${encodeURIComponent(ip)}` : SPEEDTEST_IP_URL;
+  const res = await httpGet(url, SHORT_TIMEOUT, 'DIRECT', {
+    'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15',
+  });
+  if (res.error || res.status < 200 || res.status >= 400) return null;
+  const json = parseJSON(res.body);
+  const data = json && json.data;
+  if (!data || (!ip && !data.ip)) return null;
+  return {
+    ip: ip || String(data.ip).trim(),
+    code: String(data.countryCode || 'CN').trim().toUpperCase(),
+    place: formatPlace(data.countryCode || 'CN', data.country, data.province, data.city),
+    isp: normalizeCnIsp(data.operator || data.isp || ''),
+  };
+}
 
 async function fetchDirect() {
   const primary = await httpGet(DIRECT_URL, SHORT_TIMEOUT, 'DIRECT');
@@ -169,24 +182,10 @@ async function fetchDirect() {
       };
     }
   }
-
-  const fb = await httpGet(DIRECT_FALLBACK_URL, SHORT_TIMEOUT, 'DIRECT');
-  if (!fb.error && fb.status >= 200 && fb.status < 400) {
-    const json = parseJSON(fb.body);
-    const data = json && json.data;
-    if (data && data.ip) {
-      return {
-        ip: String(data.ip).trim(),
-        place: formatPlace(data.countryCode || 'CN', data.country, data.province, data.city),
-        isp: normalizeCnIsp(data.operator || data.isp || ''),
-      };
-    }
-  }
-
-  return null;
+  return await fetchSpeedtestIp('');
 }
 
-// ───────────────────────────── 代理落地与策略 ─────────────────────────────
+// ───────────────────────────── 代理落地、策略与入口 ─────────────────────────────
 
 async function fetchIpApi(ip, policy) {
   const path = ip ? `/${encodeURIComponent(ip)}` : '';
@@ -212,33 +211,109 @@ async function fetchIpApi(ip, policy) {
 async function fetchRecentPolicy() {
   const recent = await httpAPI('GET', '/v1/requests/recent');
   const list = recent && Array.isArray(recent.requests) ? recent.requests : [];
-  const hit = list.slice(0, 15).find(r => r && /ip-api\.com/i.test(String(r.URL || '')));
-  if (!hit) return { policy: '', entranceIP: '' };
-  const rawPolicy = String(hit.policyName || '').trim();
-  const policy = rawPolicy === 'DIRECT' ? '直连' : rawPolicy;
+  const top = list.slice(0, 15);
+  const hit =
+    top.find(r => r && /ip-api\.com\/json(\?|$)/i.test(String(r.URL || ''))) ||
+    top.find(r => r && /ip-api\.com/i.test(String(r.URL || '')));
+  if (!hit) return { policy: '', entranceIP: '', notes: [] };
+
+  const policy = String(hit.policyName || '').trim();
+  const notes = Array.isArray(hit.notes) ? hit.notes.map(n => String(n || '')) : [];
   let entranceIP = '';
   const remote = String(hit.remoteAddress || '').trim();
   if (/\(Proxy\)/i.test(remote)) {
     entranceIP = remote.replace(/\s*\(Proxy\)\s*/i, '').trim();
   }
-  return { policy, entranceIP };
+  return { policy, entranceIP, notes };
+}
+
+async function resolveLeafPolicy(initialPolicy, notes) {
+  let cur = String(initialPolicy || '').trim();
+  if (!cur) return '';
+  let groupsCache = undefined;
+  const visited = new Set();
+
+  for (let depth = 0; depth < 5; depth++) {
+    if (!cur || cur === 'DIRECT' || cur === 'REJECT' || visited.has(cur)) break;
+    visited.add(cur);
+
+    // 1. 优先查询 Surge 策略组当前选中项
+    const sel = await httpAPI('GET', `/v1/policy_groups/select?group_name=${encodeURIComponent(cur)}`);
+    const nextSel = sel && typeof sel.policy === 'string' ? sel.policy.trim() : '';
+    if (nextSel && nextSel !== cur) {
+      cur = nextSel;
+      continue;
+    }
+
+    // 2. 若仍为 url-test / fallback / smart 等自动策略组，尝试从请求 notes 追踪实际子策略
+    if (groupsCache === undefined) {
+      groupsCache = (await httpAPI('GET', '/v1/policy_groups')) || null;
+    }
+    const membersRaw = groupsCache && Array.isArray(groupsCache[cur]) ? groupsCache[cur] : null;
+    if (!membersRaw || !notes || notes.length === 0) break;
+
+    const members = membersRaw
+      .map(item => (typeof item === 'string' ? item : item && item.name ? String(item.name) : ''))
+      .filter(name => name && name !== cur)
+      .sort((a, b) => b.length - a.length);
+
+    let matched = '';
+    for (let i = notes.length - 1; i >= 0 && !matched; i--) {
+      const line = notes[i];
+      for (const name of members) {
+        if (line.includes(name)) {
+          matched = name;
+          break;
+        }
+      }
+    }
+    if (matched) {
+      cur = matched;
+      continue;
+    }
+    break;
+  }
+
+  return cur === 'DIRECT' ? '直连' : cur;
+}
+
+async function fetchEntranceInfo(rawEntrance, landingIP, policy) {
+  if (!rawEntrance || rawEntrance === landingIP) return null;
+  const ipApiInfo = await fetchIpApi(rawEntrance, policy);
+  const resolvedIP = (ipApiInfo && ipApiInfo.ip) || rawEntrance;
+  if (resolvedIP === landingIP) return null;
+
+  // 国内入口优先用 speedtest.cn 拿更准确的省市与运营商，避免 ip-api 国内定位偏差
+  if (ipApiInfo && ipApiInfo.code === 'CN') {
+    const cnInfo = await fetchSpeedtestIp(resolvedIP);
+    if (cnInfo && (cnInfo.place || cnInfo.isp)) {
+      return {
+        ip: resolvedIP,
+        place: cnInfo.place || ipApiInfo.place,
+        isp: cnInfo.isp || ipApiInfo.isp,
+      };
+    }
+  }
+
+  if (ipApiInfo) {
+    return {
+      ip: resolvedIP,
+      place: ipApiInfo.place,
+      isp: ipApiInfo.isp,
+    };
+  }
+  return { ip: resolvedIP, place: '', isp: '' };
 }
 
 async function fetchLanding(cfg) {
   const info = await fetchIpApi('', cfg.policy);
-  let policy = cfg.policy;
-  let entranceIP = '';
-
-  if (!policy) {
-    const recent = await fetchRecentPolicy();
-    policy = recent.policy;
-    entranceIP = recent.entranceIP;
-  }
+  const recent = await fetchRecentPolicy();
+  const rawPolicy = recent.policy || cfg.policy;
+  const policy = await resolveLeafPolicy(rawPolicy, recent.notes);
 
   let entrance = null;
-  if (cfg.showEntrance && entranceIP && (!info || entranceIP !== info.ip)) {
-    const eInfo = await fetchIpApi(entranceIP, cfg.policy);
-    entrance = eInfo || { ip: entranceIP, place: '', isp: '' };
+  if (cfg.showEntrance && recent.entranceIP) {
+    entrance = await fetchEntranceInfo(recent.entranceIP, info ? info.ip : '', cfg.policy);
   }
 
   return { info, policy, entrance };
@@ -328,8 +403,6 @@ function buildPanel({ cfg, direct, directV6, landing, landingV6, purity }) {
     return {
       title: DEFAULT_TITLE,
       content: '网络检测失败，请检查网络连接或分流规则后刷新。',
-      icon: ICON_ERROR,
-      'icon-color': COLOR_ERROR,
     };
   }
 
@@ -340,25 +413,24 @@ function buildPanel({ cfg, direct, directV6, landing, landingV6, purity }) {
   if (cfg.showDirect) {
     const lines = [];
     if (direct) {
-      lines.push(row('直连', fmtIP(direct.ip)));
+      lines.push(`直连: ${fmtIP(direct.ip)}`);
+      if (cfg.showIPv6 && directV6 && directV6 !== direct.ip) lines.push(`直连 IPv6: ${fmtIP(directV6)}`);
       const meta = joinDots([direct.place, direct.isp]);
-      if (meta) lines.push(indent(meta));
+      if (meta) lines.push(`位置: ${meta}`);
     } else {
-      lines.push(row('直连', '获取失败'));
+      lines.push('直连: 获取失败');
+      if (cfg.showIPv6 && directV6) lines.push(`直连 IPv6: ${fmtIP(directV6)}`);
     }
-    if (cfg.showIPv6 && directV6) {
-      lines.push(row('直连v6', fmtIP(directV6)));
-    }
-    blocks.push(lines.join('\n'));
+    blocks.push(lines);
   }
 
-  // 2. 代理入口区（可选）
+  // 2. 代理入口区
   if (cfg.showEntrance && landing && landing.entrance) {
     const e = landing.entrance;
-    const lines = [row('入口', fmtIP(e.ip))];
+    const lines = [`入口: ${fmtIP(e.ip)}`];
     const meta = joinDots([e.place, e.isp]);
-    if (meta) lines.push(indent(meta));
-    blocks.push(lines.join('\n'));
+    if (meta) lines.push(`位置: ${meta}`);
+    blocks.push(lines);
   }
 
   // 3. 代理落地 + 纯净度区
@@ -366,112 +438,85 @@ function buildPanel({ cfg, direct, directV6, landing, landingV6, purity }) {
 
   if (hasLanding) {
     const l = landing.info;
-    const lines = [row('落地', fmtIP(l.ip))];
-    const orgDisplay = sameIP && purity.org ? purity.org : l.isp;
-    const meta = joinDots([l.place, orgDisplay]);
-    if (meta) lines.push(indent(meta));
-    if (cfg.showIPv6 && landingV6) {
-      lines.push(row('落地v6', fmtIP(landingV6)));
-    }
+    const lines = [`落地: ${fmtIP(l.ip)}`];
+    if (cfg.showIPv6 && landingV6) lines.push(`落地 IPv6: ${fmtIP(landingV6)}`);
+    if (l.place) lines.push(`位置: ${l.place}`);
+
+    const orgText = formatOrgAsn(sameIP && purity.org ? purity.org : l.isp, sameIP ? purity.asn || l.asn : l.asn);
+    if (orgText) lines.push(`运营商: ${orgText}`);
 
     if (sameIP) {
-      const traits = joinDots([
-        purity.residential === null ? '' : purity.residential ? '住宅宽带' : '机房',
-        purity.broadcast === null ? '' : purity.broadcast ? '广播 IP' : '原生 IP',
-        purity.asn || l.asn,
-      ]);
-      if (traits) lines.push(row('属性', traits));
-      blocks.push(lines.join('\n'));
+      lines.push(`纯净度: ${formatPurityLine(purity)}`);
+      blocks.push(lines);
     } else if (hasPurity) {
-      blocks.push(lines.join('\n'));
-      blocks.push(buildSeparatePurityBlock(purity, fmtIP));
+      blocks.push(lines);
+      const pLines = [
+        `纯净度: ${formatPurityLine(purity)}`,
+        `纯净 IP: ${fmtIP(purity.ip)}（与落地不同）`,
+      ];
+      const pOrg = formatOrgAsn(purity.org, purity.asn);
+      if (pOrg) pLines.push(`运营商: ${pOrg}`);
+      blocks.push(pLines);
     } else {
-      const fallbackTag = l.hosting ? '机房' : l.mobile ? '移动网络' : '';
-      const errNote = purity && purity.error ? `IPPure ${purity.error}` : '';
-      const attr = joinDots([fallbackTag, l.asn, errNote]);
-      if (attr) lines.push(row('属性', attr));
-      blocks.push(lines.join('\n'));
+      const reason = purity && purity.error ? `获取失败（${purity.error}）` : '暂不可用';
+      lines.push(`纯净度: ${reason}`);
+      blocks.push(lines);
     }
   } else if (hasPurity) {
-    // ip-api 不可用时，回退用 IPPure 兜底展示
-    const lines = [row(purity.isV6 ? 'IPv6' : '落地', fmtIP(purity.ip))];
-    const meta = joinDots([purity.place, purity.org]);
-    if (meta) lines.push(indent(meta));
-    const traits = joinDots([
-      purity.residential === null ? '' : purity.residential ? '住宅宽带' : '机房',
-      purity.broadcast === null ? '' : purity.broadcast ? '广播 IP' : '原生 IP',
-      purity.asn,
-    ]);
-    if (traits) lines.push(row('属性', traits));
-    blocks.push(lines.join('\n'));
+    const lines = [`落地: ${fmtIP(purity.ip)}`];
+    if (purity.place) lines.push(`位置: ${purity.place}`);
+    const pOrg = formatOrgAsn(purity.org, purity.asn);
+    if (pOrg) lines.push(`运营商: ${pOrg}`);
+    lines.push(`纯净度: ${formatPurityLine(purity)}`);
+    blocks.push(lines);
   }
 
-  // 标题与图标
-  const leftTitle = (landing && landing.policy) || DEFAULT_TITLE;
-  let rightBadge = '';
-  if (hasPurity) {
-    if (purity.score !== null && purity.band) {
-      rightBadge = `${Math.round(purity.score)}% ${purity.band.name}`;
-    } else if (purity.isV6) {
-      rightBadge = 'IPv6';
-    }
+  // 末尾附加执行时间
+  if (cfg.showTime && blocks.length > 0) {
+    blocks[blocks.length - 1].push(`执行时间: ${formatTime()}`);
   }
-  const title = rightBadge ? `${leftTitle} · ${rightBadge}` : leftTitle;
 
-  const icon = hasPurity ? ICON_SHIELD : ICON_NETWORK;
-  const iconColor = hasPurity ? (purity.band ? purity.band.color : COLOR_GRAY) : COLOR_BLUE;
+  const policyName = landing && landing.policy ? landing.policy : '';
+  const title = policyName ? `代理策略: ${policyName}` : DEFAULT_TITLE;
 
   return {
     title,
-    content: blocks.join('\n\n'),
-    icon,
-    'icon-color': iconColor,
+    content: blocks.map(lines => lines.join('\n')).join('\n\n'),
   };
 }
 
-function buildSeparatePurityBlock(purity, fmtIP) {
-  const verdict =
-    purity.score !== null && purity.band
-      ? `${Math.round(purity.score)}% ${purity.band.name}`
-      : purity.isV6
-        ? 'IPv6 不评分'
-        : '暂无评分';
-  const summary = joinDots([
+function formatPurityLine(purity) {
+  let verdict = '暂无评分';
+  if (purity.score !== null && purity.band) {
+    verdict = `${purity.band.dot} ${Math.round(purity.score)}% ${purity.band.name}`;
+  } else if (purity.isV6) {
+    verdict = 'IPv6 不评分';
+  }
+  return joinDots([
     verdict,
     purity.residential === null ? '' : purity.residential ? '住宅宽带' : '机房',
     purity.broadcast === null ? '' : purity.broadcast ? '广播 IP' : '原生 IP',
   ]);
-  const lines = [
-    row('纯净度', summary),
-    indent(`${fmtIP(purity.ip)}（与落地不同）`),
-  ];
-  const orgLine = joinDots([purity.asn, purity.org]);
-  if (orgLine) lines.push(indent(orgLine));
-  return lines.join('\n');
+}
+
+function formatOrgAsn(org, asn) {
+  const o = String(org || '').trim();
+  const a = String(asn || '').trim();
+  if (o && a) {
+    return o.toUpperCase().includes(a.toUpperCase()) ? o : `${o} (${a})`;
+  }
+  return o || a || '';
 }
 
 // ───────────────────────────── 工具函数 ─────────────────────────────
 
-// 统一按 4 个汉字宽对齐标签（全角空格 \u3000 约等于 1 个汉字宽，2 个 ASCII 字符约等于 1 个汉字宽）
-function visualWidth(text) {
-  let w = 0;
-  for (const ch of String(text || '')) {
-    w += /[\x20-\x7E]/.test(ch) ? 0.5 : 1;
-  }
-  return Math.ceil(w);
-}
-
-function row(label, value) {
-  const pad = Math.max(1, 4 - visualWidth(label));
-  return `${label}${'\u3000'.repeat(pad)}${value || '-'}`;
-}
-
-function indent(value) {
-  return `${'\u3000'.repeat(4)}${value}`;
-}
-
 function joinDots(items) {
   return items.map(s => String(s || '').trim()).filter(Boolean).join(' · ');
+}
+
+function formatTime(date = new Date()) {
+  const pad = n => String(n).padStart(2, '0');
+  return `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
 }
 
 function formatPlace(code, country, region, city) {
@@ -494,7 +539,6 @@ function formatPlace(code, country, region, city) {
     parts.push(cleanCity);
   }
 
-  // 若香港/新加坡/澳门等区域和城市都存在且已有具体区名，保留国家+最细城市名，避免「香港 葵青区 葵涌」过长
   if ((cc === 'HK' || cc === 'MO' || cc === 'SG') && parts.length >= 3) {
     parts.splice(1, 1);
   }
@@ -604,8 +648,6 @@ function storageWrite(key, value) {
     $done({
       title: DEFAULT_TITLE,
       content: `出错了\n${msg}`,
-      icon: ICON_ERROR,
-      'icon-color': COLOR_ERROR,
     });
   }
 })();
