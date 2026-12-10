@@ -34,7 +34,7 @@ const ASN_TIMEOUT = 4;
 const ASN_TTL = 30 * 24 * 3600 * 1000;
 const ASN_RETRY = 3600 * 1000;
 const IPAPI_IS_TTL = 10 * 60 * 1000;
-const IPAPI_IS_CACHE_KEY = 'networkinfo_ipapi_is_last';
+const IPAPI_IS_CACHE_KEY = 'networkinfo_ipapi_is_last_v2';
 
 const FOLLOW_RULES = '跟随规则';
 const DEFAULT_TITLE = '网络信息';
@@ -695,6 +695,11 @@ async function fetchIpapiIs(ip, cfg) {
 
   const company = data.company && typeof data.company === 'object' ? data.company : null;
   const asnObj = data.asn && typeof data.asn === 'object' ? data.asn : null;
+  const locObj = data.location && typeof data.location === 'object' ? data.location : null;
+  const regCountry =
+    normCountryCode(asnObj && (asnObj.country || asnObj.country_code)) ||
+    normCountryCode(company && (company.country_code || company.country));
+  const locCountry = normCountryCode(locObj && (locObj.country_code || locObj.country));
   const parsed = {
     ip: String(data.ip || ip).trim(),
     isDatacenter: Boolean(data.is_datacenter),
@@ -709,10 +714,18 @@ async function fetchIpapiIs(ip, cfg) {
     asnScore: asnObj && asnObj.abuser_score ? String(asnObj.abuser_score) : '',
     org: String((company && company.name) || (asnObj && asnObj.org) || '').trim(),
     asn: asnObj && Number(asnObj.asn) > 0 ? `AS${Number(asnObj.asn)}` : '',
+    regCountry,
+    locCountry,
+    broadcast: regCountry && locCountry ? regCountry !== locCountry : null,
   };
 
   storageWrite(IPAPI_IS_CACHE_KEY, { ip, ts: now, data: parsed });
   return parsed;
+}
+
+function normCountryCode(value) {
+  const s = String(value || '').trim().toUpperCase();
+  return /^[A-Z]{2}$/.test(s) ? s : '';
 }
 
 function parseIpapiRisk(scoreText) {
@@ -738,7 +751,14 @@ function resolveIpapiRisk(item) {
   return best;
 }
 
-function formatIpapiIsLine(item) {
+function resolveIpapiBroadcast(item, fallbackCountryCode) {
+  if (typeof item.broadcast === 'boolean') return item.broadcast;
+  const reg = normCountryCode(item.regCountry);
+  const loc = normCountryCode(item.locCountry) || normCountryCode(fallbackCountryCode);
+  return reg && loc ? reg !== loc : null;
+}
+
+function formatIpapiIsLine(item, fallbackCountryCode) {
   const risk = resolveIpapiRisk(item);
   const verdict = `${risk.dot} ${risk.name}`;
 
@@ -751,6 +771,9 @@ function formatIpapiIsLine(item) {
     netType = IPAPI_TYPE_ZH[item.companyType] || IPAPI_TYPE_ZH[item.asnType] || '';
   }
 
+  const isBroadcast = resolveIpapiBroadcast(item, fallbackCountryCode);
+  const originText = isBroadcast === null ? '' : isBroadcast ? '广播 IP' : '原生 IP';
+
   const tags = [
     item.isTor ? 'Tor' : '',
     item.isVpn ? 'VPN' : '',
@@ -758,7 +781,7 @@ function formatIpapiIsLine(item) {
     item.isAbuser ? '滥用' : '',
   ];
 
-  return `${joinDots([verdict, netType, ...tags])} (ipapi.is)`;
+  return `${joinDots([verdict, netType, originText, ...tags])} (ipapi.is)`;
 }
 
 // ───────────────────────────── IPv6 ─────────────────────────────
@@ -829,7 +852,7 @@ function buildPanel({ cfg, direct, directV6, landing, landingV6, purity, ipapiPu
       lines.push(`纯净度: ${formatPurityLine(purity)}`);
       blocks.push(lines);
     } else if (hasIpapi) {
-      lines.push(`纯净度: ${formatIpapiIsLine(ipapiPurity)}`);
+      lines.push(`纯净度: ${formatIpapiIsLine(ipapiPurity, l.code)}`);
       blocks.push(lines);
     } else if (hasPurity) {
       blocks.push(lines);
