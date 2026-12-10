@@ -1054,10 +1054,10 @@ function maskIP(ip) {
   const text = String(ip || '').trim();
   if (text.includes(':')) {
     const parts = text.split(':').filter(Boolean);
-    return parts.length >= 3 ? `${parts[0]}:${parts[1]}:••:${parts[parts.length - 1]}` : text;
+    return parts.length >= 3 ? `${parts[0]}:*:*:${parts[parts.length - 1]}` : text;
   }
   const parts = text.split('.');
-  return parts.length === 4 ? `${parts[0]}.${parts[1]}.••.${parts[3]}` : text;
+  return parts.length === 4 ? `${parts[0]}.*.*.${parts[3]}` : text;
 }
 
 function flagEmoji(code) {
