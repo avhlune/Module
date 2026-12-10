@@ -6,7 +6,8 @@
  *   - 直连：优先 myip.ipip.net（失败降级 speedtest.cn），位置与运营商合并为一行
  *   - 入口：国内入口优先 speedtest.cn 精准定位，海外入口用 ip-api.com，合并为 2 行
  *   - 落地：ip-api.com 真实出口 + 运营商(ASN) 合并 + IPPure 纯净度/属性/来源合并
- *   - 若 IPPure 出口与落地 IP 不同，自动拆出纯净度区并标注「与落地不同」
+ *   - 互补兜底：若配置了 IpapiKey 且 IPPure 出口与落地 IP 不同（或 IPPure 失败），自动改用 ipapi.is 查真实落地 IP；
+ *     未配置 IpapiKey 时拆出纯净度区并标注「与落地不同」
  *
  * 参数（模块里配置）：
  *   Proxy        指定策略组或节点；默认「跟随规则」按 Surge 规则走
@@ -15,6 +16,7 @@
  *   ShowEntrance 显示代理入口区块（true / false），默认 true
  *   ShowIPv6     显示直连与落地 IPv6（true / false），默认 false
  *   ShowTime     末尾显示执行时间（true / false），默认 true
+ *   IpapiKey     可选，ipapi.is 免费 API Key；默认「未设置」
  */
 
 const DIRECT_URL = 'https://myip4.ipip.net/json';
@@ -23,6 +25,7 @@ const DIRECT_V6_URL = 'https://ipv6.ddnspod.com';
 const LANDING_V6_URL = 'https://ipv6.icanhazip.com';
 const IPAPI_FIELDS = 'status,country,countryCode,regionName,city,isp,org,as,hosting,proxy,mobile,query';
 const IPPURE_URL = 'https://my.ippure.com/v1/info';
+const IPAPI_IS_URL = 'https://api.ipapi.is/?q=';
 const ASN_URL = 'https://stat.ripe.net/data/as-overview/data.json?resource=AS';
 
 const TIMEOUT = 8;
@@ -30,6 +33,8 @@ const SHORT_TIMEOUT = 5;
 const ASN_TIMEOUT = 4;
 const ASN_TTL = 30 * 24 * 3600 * 1000;
 const ASN_RETRY = 3600 * 1000;
+const IPAPI_IS_TTL = 10 * 60 * 1000;
+const IPAPI_IS_CACHE_KEY = 'networkinfo_ipapi_is_last';
 
 const FOLLOW_RULES = '跟随规则';
 const DEFAULT_TITLE = '网络信息';
@@ -43,6 +48,24 @@ const BANDS = [
   { max: 70, name: '中度风险', dot: '🟠' },
   { max: 100, name: '极度风险', dot: '🔴' },
 ];
+
+// ipapi.is abuser_score 分级映射
+const IPAPI_RISK_LEVELS = {
+  'very low': { rank: 1, name: '极低风险', dot: '🟢' },
+  low: { rank: 2, name: '低风险', dot: '🟢' },
+  elevated: { rank: 3, name: '轻度风险', dot: '🟡' },
+  high: { rank: 4, name: '高风险', dot: '🟠' },
+  'very high': { rank: 5, name: '极高风险', dot: '🔴' },
+};
+
+const IPAPI_TYPE_ZH = {
+  hosting: '机房',
+  isp: '住宅宽带',
+  business: '商宽',
+  education: '教育网',
+  government: '政府机构',
+  banking: '金融机构',
+};
 
 const COUNTRY_ZH = {
   HK: '香港', MO: '澳门', TW: '台湾', CN: '中国', JP: '日本', KR: '韩国', SG: '新加坡', MY: '马来西亚',
@@ -67,9 +90,11 @@ const CN_ISP_MAP = {
 // ───────────────────────────── 参数 ─────────────────────────────
 
 function readArgs(input) {
-  const keys = ['Proxy', 'MarkIP', 'ShowDirect', 'ShowEntrance', 'ShowIPv6', 'ShowTime'];
+  const keys = ['Proxy', 'MarkIP', 'ShowDirect', 'ShowEntrance', 'ShowIPv6', 'ShowTime', 'IpapiKey'];
   const args = splitArgs(input, keys);
   const proxy = clean(args.Proxy);
+  const rawKey = clean(args.IpapiKey);
+  const ipapiKey = /^(未设置|无|none|null|false|0)$/i.test(rawKey) ? '' : rawKey;
   return {
     policy: !proxy || proxy === FOLLOW_RULES ? '' : proxy,
     markIP: parseBool(args.MarkIP, false),
@@ -77,6 +102,7 @@ function readArgs(input) {
     showEntrance: parseBool(args.ShowEntrance, true),
     showIPv6: parseBool(args.ShowIPv6, false),
     showTime: parseBool(args.ShowTime, true),
+    ipapiKey,
   };
 }
 
@@ -384,6 +410,106 @@ function cleanHolderName(holder) {
   return /\d\s*,|^No\.?\s*\d/i.test(name) ? '' : name;
 }
 
+// ───────────────────────────── ipapi.is 补查 ─────────────────────────────
+
+async function fetchIpapiIs(ip, cfg) {
+  if (!ip || !cfg.ipapiKey) return null;
+
+  const now = Date.now();
+  const cached = parseJSON(storageRead(IPAPI_IS_CACHE_KEY));
+  if (cached && cached.ip === ip && cached.data && now - Number(cached.ts || 0) < IPAPI_IS_TTL) {
+    return cached.data;
+  }
+
+  const res = await httpGet(`${IPAPI_IS_URL}${encodeURIComponent(ip)}`, TIMEOUT, cfg.policy, {
+    Authorization: `Bearer ${cfg.ipapiKey}`,
+  });
+
+  if (res.error) {
+    const reason = /timed?\s*out|timeout/i.test(res.error) ? '超时' : '连接失败';
+    return { error: reason };
+  }
+  if (res.status === 401 || res.status === 403) return { error: 'Key 无效' };
+  if (res.status === 429) return { error: '额度已满' };
+  if (res.status >= 400) return { error: `HTTP ${res.status}` };
+
+  const data = parseJSON(res.body);
+  if (!data || typeof data !== 'object') return { error: '无返回数据' };
+  if (data.error) return { error: String(data.error).slice(0, 30) };
+
+  // 未携带有效 Key 时，ipapi.is 会返回匿名简版（不含 is_datacenter / is_vpn 等风控字段）
+  if (typeof data.is_datacenter === 'undefined' && typeof data.is_vpn === 'undefined') {
+    return { error: 'Key 未生效' };
+  }
+
+  const company = data.company && typeof data.company === 'object' ? data.company : null;
+  const asnObj = data.asn && typeof data.asn === 'object' ? data.asn : null;
+  const parsed = {
+    ip: String(data.ip || ip).trim(),
+    isDatacenter: Boolean(data.is_datacenter),
+    isVpn: Boolean(data.is_vpn),
+    isProxy: Boolean(data.is_proxy),
+    isTor: Boolean(data.is_tor),
+    isAbuser: Boolean(data.is_abuser),
+    isMobile: Boolean(data.is_mobile),
+    companyType: company && company.type ? String(company.type).toLowerCase() : '',
+    asnType: asnObj && asnObj.type ? String(asnObj.type).toLowerCase() : '',
+    companyScore: company && company.abuser_score ? String(company.abuser_score) : '',
+    asnScore: asnObj && asnObj.abuser_score ? String(asnObj.abuser_score) : '',
+    org: String((company && company.name) || (asnObj && asnObj.org) || '').trim(),
+    asn: asnObj && Number(asnObj.asn) > 0 ? `AS${Number(asnObj.asn)}` : '',
+  };
+
+  storageWrite(IPAPI_IS_CACHE_KEY, { ip, ts: now, data: parsed });
+  return parsed;
+}
+
+function parseIpapiRisk(scoreText) {
+  const m = String(scoreText || '').match(/\((Very Low|Low|Elevated|High|Very High)\)/i);
+  if (!m) return null;
+  return IPAPI_RISK_LEVELS[m[1].toLowerCase()] || null;
+}
+
+function resolveIpapiRisk(item) {
+  const r1 = parseIpapiRisk(item.companyScore);
+  const r2 = parseIpapiRisk(item.asnScore);
+  let best = r1 && r2 ? (r1.rank >= r2.rank ? r1 : r2) : r1 || r2;
+
+  if (!best) {
+    if (item.isTor || item.isAbuser) best = IPAPI_RISK_LEVELS.high;
+    else if (item.isVpn || item.isProxy) best = IPAPI_RISK_LEVELS.elevated;
+    else best = IPAPI_RISK_LEVELS.low;
+  }
+
+  if ((item.isTor || item.isAbuser) && best.rank < IPAPI_RISK_LEVELS.high.rank) {
+    best = IPAPI_RISK_LEVELS.high;
+  }
+  return best;
+}
+
+function formatIpapiIsLine(item) {
+  const risk = resolveIpapiRisk(item);
+  const verdict = `${risk.dot} ${risk.name}`;
+
+  let netType = '';
+  if (item.isDatacenter || item.companyType === 'hosting' || item.asnType === 'hosting') {
+    netType = '机房';
+  } else if (item.isMobile) {
+    netType = '移动网络';
+  } else {
+    netType = IPAPI_TYPE_ZH[item.companyType] || IPAPI_TYPE_ZH[item.asnType] || '';
+  }
+
+  const tags = [
+    item.isTor ? 'Tor' : '',
+    item.isVpn ? 'VPN' : '',
+    item.isProxy ? '代理' : '',
+    item.isAbuser ? '滥用' : '',
+  ];
+
+  return `${joinDots([verdict, netType, ...tags])} (ipapi.is)`;
+}
+
 // ───────────────────────────── IPv6 ─────────────────────────────
 
 async function fetchIPv6(url, policy) {
@@ -395,9 +521,10 @@ async function fetchIPv6(url, policy) {
 
 // ───────────────────────────── 面板渲染 ─────────────────────────────
 
-function buildPanel({ cfg, direct, directV6, landing, landingV6, purity }) {
+function buildPanel({ cfg, direct, directV6, landing, landingV6, purity, ipapiPurity }) {
   const hasLanding = Boolean(landing && landing.info);
   const hasPurity = Boolean(purity && !purity.error && purity.ip);
+  const hasIpapi = Boolean(ipapiPurity && !ipapiPurity.error);
 
   if (!hasLanding && !hasPurity && !direct) {
     return {
@@ -442,24 +569,32 @@ function buildPanel({ cfg, direct, directV6, landing, landingV6, purity }) {
     if (cfg.showIPv6 && landingV6) lines.push(`落地 IPv6: ${fmtIP(landingV6)}`);
     if (l.place) lines.push(`位置: ${l.place}`);
 
-    const orgText = formatOrgAsn(sameIP && purity.org ? purity.org : l.isp, sameIP ? purity.asn || l.asn : l.asn);
+    const orgName = (sameIP && purity.org) || l.isp || (hasIpapi && ipapiPurity.org) || '';
+    const orgAsn = (sameIP && purity.asn) || l.asn || (hasIpapi && ipapiPurity.asn) || '';
+    const orgText = formatOrgAsn(orgName, orgAsn);
     if (orgText) lines.push(`运营商: ${orgText}`);
 
     if (sameIP) {
       lines.push(`纯净度: ${formatPurityLine(purity)}`);
       blocks.push(lines);
+    } else if (hasIpapi) {
+      lines.push(`纯净度: ${formatIpapiIsLine(ipapiPurity)}`);
+      blocks.push(lines);
     } else if (hasPurity) {
       blocks.push(lines);
+      const ipapiNote = ipapiPurity && ipapiPurity.error ? `，ipapi.is ${ipapiPurity.error}` : '';
       const pLines = [
         `纯净度: ${formatPurityLine(purity)}`,
-        `纯净 IP: ${fmtIP(purity.ip)}（与落地不同）`,
+        `纯净 IP: ${fmtIP(purity.ip)}（与落地不同${ipapiNote}）`,
       ];
       const pOrg = formatOrgAsn(purity.org, purity.asn);
       if (pOrg) pLines.push(`运营商: ${pOrg}`);
       blocks.push(pLines);
     } else {
-      const reason = purity && purity.error ? `获取失败（${purity.error}）` : '暂不可用';
-      lines.push(`纯净度: ${reason}`);
+      const reasons = [];
+      if (purity && purity.error) reasons.push(`IPPure ${purity.error}`);
+      if (ipapiPurity && ipapiPurity.error) reasons.push(`ipapi.is ${ipapiPurity.error}`);
+      lines.push(`纯净度: ${reasons.length > 0 ? `获取失败（${reasons.join(' / ')}）` : '暂不可用'}`);
       blocks.push(lines);
     }
   } else if (hasPurity) {
@@ -642,7 +777,15 @@ function storageWrite(key, value) {
       cfg.showIPv6 ? fetchIPv6(LANDING_V6_URL, cfg.policy) : Promise.resolve(''),
       fetchPurity(cfg),
     ]);
-    $done(buildPanel({ cfg, direct, directV6, landing, landingV6, purity }));
+
+    const landingIP = landing && landing.info ? landing.info.ip : '';
+    const sameIP = Boolean(landingIP && purity && !purity.error && purity.ip === landingIP);
+    let ipapiPurity = null;
+    if (cfg.ipapiKey && landingIP && !sameIP) {
+      ipapiPurity = await fetchIpapiIs(landingIP, cfg);
+    }
+
+    $done(buildPanel({ cfg, direct, directV6, landing, landingV6, purity, ipapiPurity }));
   } catch (error) {
     const msg = String((error && error.message) || error || '未知错误').slice(0, 80);
     $done({
