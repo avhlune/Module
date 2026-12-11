@@ -204,21 +204,32 @@ function readEntries() {
 }
 
 // 长按节点运行：记录「节点名 → 服务器地址」，供小组件显示入口
+function finish(title, lines) {
+  const html = `<div style="font-family:-apple-system;font-size:large">${lines.join('<br/>')}</div>`;
+  $done({ title, htmlMessage: html });
+}
+
 function recordEntry() {
   const params = ($environment && $environment.params) || {};
   const node = String(params.node || '').trim();
   const info = params.nodeInfo || {};
-  const address = String(info.address || info.server || '').trim();
+  const address = String(info.address || info.server || info.host || '').trim();
   if (!node || !address) {
-    $notification.post('IP 小组件桥接', '记录失败', '请在节点列表长按节点后运行');
-    $done();
+    finish('记录失败', [
+      '没有读到节点地址。',
+      `节点：${node || '-'}`,
+      `可用字段：${Object.keys(info).join(', ') || '无'}`,
+    ]);
     return;
   }
   const entries = readEntries();
   entries[node] = { address, ts: Date.now() };
   $persistentStore.write(JSON.stringify(entries), ENTRY_STORE_KEY);
-  $notification.post('IP 小组件桥接', `已记录入口：${node}`, address);
-  $done();
+  finish('已记录为小组件入口', [
+    `<b>节点</b>：${node}`,
+    `<b>入口</b>：${address}`,
+    '回到桌面点小组件刷新按钮即可显示。',
+  ]);
 }
 
 function main() {
