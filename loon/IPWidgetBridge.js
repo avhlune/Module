@@ -239,8 +239,15 @@ function main() {
   try {
     payload = resolveLoonMeta(reqUrl, rawArg);
     const entries = readEntries();
-    const hit = entries[payload.policyName];
+    const name = String(payload.policyName || '');
+    const strip = (s) => String(s || '').replace(/[\s\u{1F1E6}-\u{1F1FF}]/gu, '').toLowerCase();
+    let hit = entries[name];
+    if (!hit) {
+      const key = Object.keys(entries).find((k) => strip(k) === strip(name));
+      if (key) hit = entries[key];
+    }
     payload.entranceHost = hit && hit.address ? hit.address : '';
+    payload.recorded = Object.keys(entries);
   } catch (err) {
     payload = {
       ok: false,
