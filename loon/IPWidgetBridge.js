@@ -191,12 +191,45 @@ function resolveLoonMeta(reqUrl, rawArg) {
   };
 }
 
+const ENTRY_STORE_KEY = 'ip_widget_loon_entries';
+
+function readEntries() {
+  try {
+    const raw = typeof $persistentStore !== 'undefined' ? $persistentStore.read(ENTRY_STORE_KEY) : '';
+    const obj = raw ? JSON.parse(raw) : {};
+    return obj && typeof obj === 'object' ? obj : {};
+  } catch (_) {
+    return {};
+  }
+}
+
+// 长按节点运行：记录「节点名 → 服务器地址」，供小组件显示入口
+function recordEntry() {
+  const params = ($environment && $environment.params) || {};
+  const node = String(params.node || '').trim();
+  const info = params.nodeInfo || {};
+  const address = String(info.address || info.server || '').trim();
+  if (!node || !address) {
+    $notification.post('IP 小组件桥接', '记录失败', '请在节点列表长按节点后运行');
+    $done();
+    return;
+  }
+  const entries = readEntries();
+  entries[node] = { address, ts: Date.now() };
+  $persistentStore.write(JSON.stringify(entries), ENTRY_STORE_KEY);
+  $notification.post('IP 小组件桥接', `已记录入口：${node}`, address);
+  $done();
+}
+
 function main() {
   const reqUrl = typeof $request !== 'undefined' && $request ? $request.url || '' : '';
   const rawArg = typeof $argument !== 'undefined' ? $argument : '';
   let payload;
   try {
     payload = resolveLoonMeta(reqUrl, rawArg);
+    const entries = readEntries();
+    const hit = entries[payload.policyName];
+    payload.entranceHost = hit && hit.address ? hit.address : '';
   } catch (err) {
     payload = {
       ok: false,
@@ -221,5 +254,12 @@ function main() {
 }
 
 if (typeof $done === 'function') {
-  main();
+  const isGeneric =
+    typeof $request === 'undefined' &&
+    typeof $environment !== 'undefined' &&
+    $environment &&
+    $environment.params &&
+    $environment.params.node;
+  if (isGeneric) recordEntry();
+  else main();
 }

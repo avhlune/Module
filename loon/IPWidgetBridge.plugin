@@ -16,4 +16,5 @@ ip-widget.local = 203.0.113.1
 DOMAIN, ip-widget.local, DIRECT
 
 [Script]
+generic script-path = https://raw.githubusercontent.com/avhlune/Module/main/loon/IPWidgetBridge.js, timeout = 5, tag = 记录为小组件入口, img-url = mappin.and.ellipse.system
 http-request ^http:\/\/ip-widget\.local\/loon-meta(\?.*)?$ script-path = https://raw.githubusercontent.com/avhlune/Module/main/loon/IPWidgetBridge.js, requires-body = false, timeout = 5, tag = IP小组件Loon桥接, argument = [{PolicyGroup}]
