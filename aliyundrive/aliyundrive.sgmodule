@@ -1,0 +1,21 @@
+#!name=阿里云盘
+#!desc=阿里云盘去广告+签到合一。来源：https://son.zhiaon.top/m/alibabaclouddrive.sgmodule 与 https://son.zhiaon.top/m/aliyunpancheckin.sgmodule。某些APP需清除缓存或重新安装才生效；安装后打开阿里云盘登录以抓取refresh token（需启用MITM并信任证书），已有登录态可能需重新登录触发刷新。签到开关仅控制定时签到，抓取仍可用；去广告开关仅控制响应脚本，Map Local规则仍生效。
+#!author=奶思/lowking（Surge 本地化：avhlune）
+#!homepage=https://son.zhiaon.top/m/alibabaclouddrive.sgmodule
+#!raw-url=https://raw.githubusercontent.com/avhlune/Module/main/aliyundrive/aliyundrive.sgmodule
+#!icon=https://raw.githubusercontent.com/avhlune/Module/main/aliyundrive/AlibabaCloudDrive.png
+#!arguments=alyp_enable:true,alyp_checkin:true
+#!arguments-desc=alyp_enable：true启用去广告响应脚本，false原样放行响应；两条Map Local仍生效。\nalyp_checkin：true每天00:11执行签到，false不执行定时签到；token抓取始终可用。两个开关互不影响。
+
+[Map Local]
+^https:\/\/api\.alipan\.com\/adrive\/v1\/file\/getTopFolders data-type=text data="{}" status-code=200 header="Content-Type:application/json"
+^https:\/\/member\.alipan\.com\/v2\/activity\/sign_in_luckyBottle data-type=text data="{}" status-code=200 header="Content-Type:application/json"
+
+[Script]
+阿里云盘首页 = type=http-response, pattern=^https:\/\/api\.alipan\.com\/apps\/v2\/users\/home\/(news|widgets), script-path=https://raw.githubusercontent.com/avhlune/Module/main/aliyundrive/adrive.js, requires-body=true, timeout=60, argument="{{{alyp_enable}}}|{{{alyp_checkin}}}"
+阿里云盘引导 = type=http-response, pattern=^https:\/\/member\.alipan\.com\/v1\/users\/onboard_list, script-path=https://raw.githubusercontent.com/avhlune/Module/main/aliyundrive/adrive.js, requires-body=true, timeout=60, argument="{{{alyp_enable}}}|{{{alyp_checkin}}}"
+阿里云盘签到cookie = type=http-response, pattern=^https:\/\/auth\.(aliyundrive|alipan)\.com\/v2\/account\/token, script-path=https://raw.githubusercontent.com/avhlune/Module/main/aliyundrive/aliYunPanCheckIn.js, requires-body=true, argument="{{{alyp_enable}}}|{{{alyp_checkin}}}"
+阿里云盘签到 = type=cron, cronexp="0 11 0 * * ?", wake-system=1, script-path=https://raw.githubusercontent.com/avhlune/Module/main/aliyundrive/aliYunPanCheckIn.js, argument="{{{alyp_enable}}}|{{{alyp_checkin}}}"
+
+[MITM]
+hostname = %APPEND% api.alipan.com, member.alipan.com, auth.aliyundrive.com, auth.alipan.com

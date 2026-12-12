@@ -1,5 +1,6 @@
 # Surge 模块
 
+- 阿里云盘：[aliyundrive](https://raw.githubusercontent.com/avhlune/Module/main/aliyundrive/aliyundrive.sgmodule)
 - ASN China：[asn](https://raw.githubusercontent.com/avhlune/Module/main/asn/ASN.China.sgmodule)
 - B站签到：[bilicheckin](https://raw.githubusercontent.com/avhlune/Module/main/bilicheckin/bili-checkin.sgmodule)
 - 哔哩哔哩去广告 ADBlock：[biliad](https://raw.githubusercontent.com/avhlune/Module/main/biliad/BiliBili.ADBlock.sgmodule)
