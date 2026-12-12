@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Module · Surge 模块</title>
+<meta name="description" content="avhlune/Module 的 Surge 模块目录，点击复制链接或一键导入 Surge。">
+<meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<style>
+:root{
+  --bg:#F2F2F7;
+  --card:#FFFFFF;
+  --tile:#F2F2F7;
+  --label:#000000;
+  --label2:rgba(60,60,67,.6);
+  --label3:rgba(60,60,67,.42);
+  --sep:rgba(60,60,67,.16);
+  --tint:#007AFF;
+  --tint-soft:rgba(0,122,255,.10);
+  --green:#34C759;
+  --press:rgba(0,0,0,.05);
+  --toast:rgba(28,28,30,.86);
+  --shadow:0 1px 2px rgba(0,0,0,.04), 0 8px 24px rgba(0,0,0,.06);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#000000;
+    --card:#1C1C1E;
+    --tile:#2C2C2E;
+    --label:#FFFFFF;
+    --label2:rgba(235,235,245,.6);
+    --label3:rgba(235,235,245,.36);
+    --sep:rgba(84,84,88,.65);
+    --tint:#0A84FF;
+    --tint-soft:rgba(10,132,255,.18);
+    --green:#30D158;
+    --press:rgba(255,255,255,.06);
+    --toast:rgba(44,44,46,.92);
+    --shadow:none;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#000000;
+  --card:#1C1C1E;
+  --tile:#2C2C2E;
+  --label:#FFFFFF;
+  --label2:rgba(235,235,245,.6);
+  --label3:rgba(235,235,245,.36);
+  --sep:rgba(84,84,88,.65);
+  --tint:#0A84FF;
+  --tint-soft:rgba(10,132,255,.18);
+  --green:#30D158;
+  --press:rgba(255,255,255,.06);
+  --toast:rgba(44,44,46,.92);
+  --shadow:none;
+}
+
+*,*::before,*::after{box-sizing:border-box}
+html{font-size:16px;-webkit-text-size-adjust:100%}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--label);
+  font-family:-apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "PingFang SC", "Helvetica Neue", sans-serif;
+  font-size:17px;
+  line-height:1.4;
+  -webkit-font-smoothing:antialiased;
+  -webkit-tap-highlight-color:transparent;
+  transition:background-color .3s cubic-bezier(.25,.1,.25,1);
+}
+.wrap{
+  max-width:720px;
+  margin:0 auto;
+  padding:0 16px calc(28px + env(safe-area-inset-bottom));
+  padding-top:calc(24px + env(safe-area-inset-top));
+}
+
+/* ── 头部 ─────────────────────────────── */
+.hd{padding:8px 4px 20px}
+.hd h1{
+  margin:0;
+  font-size:2.125rem;
+  line-height:1.2;
+  font-weight:700;
+  letter-spacing:-.4px;
+}
+.hd .sub{
+  margin:6px 0 0;
+  font-size:.9375rem;
+  line-height:1.35;
+  color:var(--label2);
+}
+.hd .meta{
+  display:flex;align-items:center;gap:8px;
+  margin:12px 0 0;
+  font-size:.8125rem;
+  color:var(--label3);
+  font-variant-numeric:tabular-nums;
+}
+.hd .dot{width:3px;height:3px;border-radius:50%;background:currentColor;opacity:.7}
+
+/* ── 卡片 ─────────────────────────────── */
+.grid{display:grid;grid-template-columns:1fr;gap:12px}
+@media (min-width:700px){
+  .grid{grid-template-columns:1fr 1fr;gap:14px}
+}
+
+.card{
+  display:flex;
+  flex-direction:column;
+  gap:14px;
+  padding:16px;
+  border-radius:20px;
+  background:var(--card);
+  box-shadow:var(--shadow);
+  animation:rise .28s cubic-bezier(.25,.1,.25,1) backwards;
+}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+.cardbody{
+  display:flex;
+  gap:12px;
+  align-items:flex-start;
+  width:100%;
+  padding:0;
+  border:0;
+  background:transparent;
+  color:inherit;
+  font:inherit;
+  text-align:left;
+  cursor:pointer;
+  border-radius:12px;
+  transition:transform .18s cubic-bezier(.34,1.56,.64,1), background-color .18s ease;
+}
+.cardbody:active{transform:scale(.985);background:var(--press)}
+.cardbody:focus-visible{outline:2px solid rgba(0,122,255,.5);outline-offset:3px}
+
+.mono{
+  flex:none;
+  width:40px;height:40px;
+  border-radius:11px;
+  background:var(--tile);
+  color:var(--label2);
+  display:flex;align-items:center;justify-content:center;
+  font-size:.875rem;font-weight:600;letter-spacing:.2px;
+}
+.names{flex:1 1 auto;min-width:0}
+.names .zh{
+  display:block;
+  font-size:1.0625rem;
+  font-weight:600;
+  line-height:1.25;
+  letter-spacing:-.1px;
+}
+.names .en{
+  display:block;
+  margin-top:2px;
+  font-size:.8125rem;
+  color:var(--label2);
+  line-height:1.2;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.desc{
+  margin:8px 0 0;
+  font-size:.8125rem;
+  line-height:1.5;
+  color:var(--label2);
+  display:-webkit-box;
+  -webkit-line-clamp:3;
+  -webkit-box-orient:vertical;
+  overflow:hidden;
+}
+
+/* ── 按钮 ─────────────────────────────── */
+.actions{display:flex;gap:10px}
+.btn{
+  flex:1 1 0;
+  display:flex;align-items:center;justify-content:center;gap:6px;
+  height:44px;
+  padding:0 12px;
+  border-radius:12px;
+  border:0;
+  font-family:inherit;
+  font-size:.9375rem;
+  font-weight:600;
+  letter-spacing:-.1px;
+  text-decoration:none;
+  cursor:pointer;
+  transition:transform .16s cubic-bezier(.34,1.56,.64,1), background-color .18s ease, opacity .18s ease;
+  -webkit-tap-highlight-color:transparent;
+}
+.btn:active{transform:scale(.97);opacity:.85}
+.btn:focus-visible{outline:2px solid rgba(0,122,255,.5);outline-offset:2px}
+.btn svg{width:17px;height:17px;flex:none}
+.btn-ghost{background:var(--tint-soft);color:var(--tint);flex:0 0 auto;min-width:104px}
+.btn-fill{background:var(--tint);color:#fff}
+.card.copied .btn-ghost{color:var(--green);background:rgba(52,199,89,.12)}
+
+/* ── 页脚 ─────────────────────────────── */
+.foot{
+  margin:24px 4px 0;
+  font-size:.75rem;
+  line-height:1.7;
+  color:var(--label3);
+  text-align:center;
+}
+
+/* ── Toast ───────────────────────────── */
+.toast{
+  position:fixed;
+  left:50%;
+  bottom:calc(24px + env(safe-area-inset-bottom));
+  transform:translate(-50%,12px);
+  z-index:50;
+  display:flex;align-items:center;gap:8px;
+  max-width:calc(100vw - 48px);
+  padding:11px 16px;
+  border-radius:14px;
+  background:var(--toast);
+  color:#fff;
+  font-size:.875rem;
+  font-weight:500;
+  line-height:1.2;
+  opacity:0;
+  pointer-events:none;
+  -webkit-backdrop-filter:blur(20px) saturate(180%);
+  backdrop-filter:blur(20px) saturate(180%);
+  transition:opacity .2s ease, transform .26s cubic-bezier(.25,.1,.25,1);
+}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.toast .ok{
+  flex:none;width:18px;height:18px;border-radius:50%;
+  background:var(--green);
+  display:flex;align-items:center;justify-content:center;
+}
+.toast .ok svg{width:11px;height:11px;color:#fff}
+.toast .msg{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{
+    animation-duration:.01ms !important;
+    transition-duration:.01ms !important;
+    animation-delay:0ms !important;
+  }
+  .cardbody:active,.btn:active{transform:none}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hd">
+    <h1>Module</h1>
+    <p class="sub">Surge 模块 · 点击复制链接，或一键导入</p>
+    <p class="meta" id="meta"></p>
+  </header>
+
+  <main class="grid" id="grid"></main>
+
+  <footer class="foot">「导入 Surge」会在 Surge 里打开安装确认</footer>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite">
+  <span class="ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+  <span class="msg" id="toastMsg">已复制</span>
+</div>
+
+<script>
+/* ── 数据（新增模块只改这里：path 为仓库内路径） ── */
+const BASE = "https://raw.githubusercontent.com/avhlune/Module/main/";
+const MODULES = [
+  {
+    zh: "NodeSeek 签到",
+    en: "NodeSeek",
+    mono: "NS",
+    path: "nodeseek/NodeSeek.sgmodule",
+    desc: "Cookie 捕获 + 每日定时签到，默认 10:00、随机鸡腿；登录态变化才提示，成功静默、失败才推送。"
+  },
+  {
+    zh: "小黑盒签到",
+    en: "xiaoheihe",
+    mono: "HX",
+    path: "heybox/xiaoheihe-checkin.sgmodule",
+    desc: "打开小黑盒自动获取 Cookie 与签名参数，按设定时间每日签到；凭据仅存本机，通知内容脱敏。"
+  },
+  {
+    zh: "网络信息 · IP 纯净度",
+    en: "NetworkInfo",
+    mono: "IP",
+    path: "netcheck/NetworkInfo.sgmodule",
+    desc: "合并展示国内直连、代理入口、真实落地与 IP 纯净度，可选 ipapi.is Key 补查落地风控。"
+  }
+];
+
+/* ── 渲染 ───────────────────────────── */
+const ICON_COPY = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="3.2"/><path d="M16 4.5v-.2A2.3 2.3 0 0 0 13.7 2H5.3A2.3 2.3 0 0 0 3 4.3v8.4A2.3 2.3 0 0 0 5.3 15"/></svg>';
+const ICON_DOWN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 20h16"/></svg>';
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+const grid = document.getElementById("grid");
+grid.innerHTML = MODULES.map((m, i) => {
+  const raw = BASE + m.path;
+  return '<article class="card" data-url="' + raw + '" data-name="' + esc(m.en) + '" style="animation-delay:' + (i * 40) + 'ms">' +
+      '<button class="cardbody" type="button" aria-label="复制 ' + esc(m.zh) + ' 链接">' +
+        '<span class="mono" aria-hidden="true">' + m.mono + '</span>' +
+        '<span class="names"><span class="zh">' + esc(m.zh) + '</span><span class="en">' + esc(m.en) + '</span>' +
+          '<span class="desc">' + esc(m.desc) + '</span></span>' +
+      '</button>' +
+      '<div class="actions">' +
+        '<button class="btn btn-ghost" type="button" data-act="copy">' + ICON_COPY + '<span>复制链接</span></button>' +
+        '<a class="btn btn-fill" href="surge:///install-module?url=' + encodeURIComponent(raw) + '" data-act="import">' + ICON_DOWN + '<span>导入 Surge</span></a>' +
+      '</div>' +
+    '</article>';
+}).join("");
+
+document.getElementById("meta").innerHTML =
+  '<span>' + MODULES.length + ' 个模块</span><span class="dot"></span><span>点击卡片主体即可复制链接</span>';
+
+/* ── 复制 ───────────────────────────── */
+async function copyText(text) {
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch (e) {}
+  try {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.cssText = "position:fixed;top:-1000px;opacity:0";
+    document.body.appendChild(ta);
+    ta.select();
+    ta.setSelectionRange(0, text.length);
+    const ok = document.execCommand("copy");
+    ta.remove();
+    return ok;
+  } catch (e) { return false }
+}
+
+const toastEl = document.getElementById("toast");
+let toastTimer = 0;
+function toast(msg) {
+  document.getElementById("toastMsg").textContent = msg;
+  toastEl.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.remove("show"), 1900);
+}
+
+async function doCopy(card) {
+  const url = card.dataset.url;
+  const ok = await copyText(url);
+  if (ok) {
+    card.classList.add("copied");
+    const label = card.querySelector(".btn-ghost span");
+    const old = label.textContent;
+    label.textContent = "已复制";
+    setTimeout(() => { card.classList.remove("copied"); label.textContent = old }, 1200);
+    toast("已复制");
+  } else {
+    window.prompt("复制下面的链接", url);
+  }
+}
+
+grid.addEventListener("click", e => {
+  const imp = e.target.closest('[data-act="import"]');
+  if (imp) { toast("正在打开 Surge 导入…"); return; }   /* 交给 <a> 默认行为 */
+  const card = e.target.closest(".card");
+  if (card) doCopy(card);                                 /* 卡片主体与「复制链接」同一路径 */
+});
+</script>
+</body>
+</html>
