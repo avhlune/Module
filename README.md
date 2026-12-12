@@ -1,6 +1,7 @@
 # Surge 模块
 
 - ASN China：[asn](https://raw.githubusercontent.com/avhlune/Module/main/asn/ASN.China.sgmodule)
+- B站签到：[bilicheckin](https://raw.githubusercontent.com/avhlune/Module/main/bilicheckin/bili-checkin.sgmodule)
 - 哔哩哔哩去广告 ADBlock：[biliad](https://raw.githubusercontent.com/avhlune/Module/main/biliad/BiliBili.ADBlock.sgmodule)
 - 哔哩哔哩增强 Enhanced：[bilienh](https://raw.githubusercontent.com/avhlune/Module/main/bilienh/Biliverse.Enhanced.sgmodule)
 - 菜鸟去广告：[cainiao](https://raw.githubusercontent.com/avhlune/Module/main/cainiao/Cainiao.sgmodule)
