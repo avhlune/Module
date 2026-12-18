@@ -1,7 +1,7 @@
-#!name=拼多多去广告与界面极致精简
+#!name=拼多多去广告
 #!desc=拼多多去广告与界面精简（Hey-sayiwanna PDDPure v16）：开屏/全屏弹窗/多多视频红点、首页与长辈版首页、底栏顶栏、个人中心、订单页、商品流、百亿补贴挂件净化；阻断 QUIC/Titan 长连接与私有 HTTPDNS 裸 IP；App 内「个人中心 → 去广告设置」本地开关页。本地化版另并入：扫码取件页隐藏商品推荐（RuleHub）、商详 goods_detail_with_tags 清空（可莉）。
 #!author=Hey-sayiwanna（Surge 本地化：avhlune）
-#!category=Surge去广告
+#!category=去广告
 #!date=2026-12-10
 #!version=16
 #!arguments=脚本引擎:jsc

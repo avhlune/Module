@@ -1,7 +1,7 @@
-#!name=京东去广告与界面极致精简
+#!name=京东去广告
 #!desc=京东 / 京东外卖去广告与界面精简（Hey-sayiwanna JDPure v20）：开屏、首页顶栏与图标、商品流广告卡、弹窗/气泡/挂件/视频红包、底栏角标、订单页补贴金横幅、我的页、搜索推广词与热榜、秒送/外卖页、H5 活动页；京东 HTTPDNS 与 QUIC 阻断、DSP/曝光/监控上报本地回包、响应加密头剥离；3 个参数开关及 App 内「我的 → 设置 → 去广告设置」页。
 #!author=Hey-sayiwanna（Surge 本地化：avhlune）
-#!category=Surge去广告
+#!category=去广告
 #!date=2026-12-12
 #!version=20
 #!arguments=顶栏保留特价:1,顶栏保留新品:0,我的保留钱包:0

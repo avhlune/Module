@@ -1,6 +1,7 @@
 #!name=YouTube去广告
 #!desc=适用于 Youtube & Youtube Music
 #!author=Maasea[https://github.com/Maasea]（Surge 本地化：avhlune）
+#!category=功能增强
 #!homepage=https://github.com/Maasea/sgmodule
 #!date=2026-12-19
 #!arguments=屏蔽上传按钮:true,屏蔽选段按钮:true,屏蔽Shorts按钮:true,字幕翻译语言:zh-Hans,启用调试模式:false

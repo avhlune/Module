@@ -1,6 +1,7 @@
 #!name=阿里云盘
 #!desc=阿里云盘去广告+签到合一。来源：https://son.zhiaon.top/m/alibabaclouddrive.sgmodule 与 https://son.zhiaon.top/m/aliyunpancheckin.sgmodule。某些APP需清除缓存或重新安装才生效；安装后打开阿里云盘登录以抓取refresh token（需启用MITM并信任证书），已有登录态可能需重新登录触发刷新。签到开关仅控制定时签到，抓取仍可用；去广告开关仅控制响应脚本，Map Local规则仍生效。
 #!author=奶思/lowking（Surge 本地化：avhlune）
+#!category=签到
 #!homepage=https://son.zhiaon.top/m/alibabaclouddrive.sgmodule
 #!raw-url=https://raw.githubusercontent.com/avhlune/Module/main/aliyundrive/aliyundrive.sgmodule
 #!icon=https://raw.githubusercontent.com/avhlune/Module/main/aliyundrive/AlibabaCloudDrive.png

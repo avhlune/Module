@@ -3,7 +3,7 @@
 #!author=VirgilClyne（Surge 本地化：avhlune）
 #!homepage=https://github.com/VirgilClyne/GetSomeFries/wiki/🌐-ASN
 #!icon=https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Server.png
-#!category=🍟 Fries
+#!category=工具
 # 上游：https://github.com/VirgilClyne/GetSomeFries/blob/main/ruleset/ASN.China.list（commit 801f8bcb，2025-06-06）
 # 2026-12-14：5076 条 IP-ASN 外置为 RULE-SET（avhlune/Rules/Surge/ChinaASN.list），消除内联规则警告；
 # 规则集下载失败时回落主配置 GEOIP,CN,DIRECT 兜底。
