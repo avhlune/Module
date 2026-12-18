@@ -117,7 +117,16 @@
               const translated = translateResponse(body);
               if (translated.length !== rows.length || translated.some(x => !x.trim())) throw new Error("Incomplete translation response");
               rows.forEach((key, i) => {
-                entries.get(key).forEach(replace => replace(translated[i].trim()));
+                let value = translated[i].replace(/\s+/g," ").trim();
+                const cjk = /^(zh|ja|ko)/i.test(target);
+                const max = cjk ? 36 : 84;
+                const chars = Array.from(value);
+                if (chars.length > max) {
+                  let cut = chars.slice(0, max - 1).join("");
+                  if (!cjk) cut = cut.replace(/\s+\S*$/, "");
+                  value = cut.trimEnd() + "…";
+                }
+                entries.get(key).forEach(replace => replace(value));
                 doneKeys.add(key);
               });
             } catch (_) { failed = true; }
