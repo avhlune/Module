@@ -30,6 +30,4 @@
 
 ## 工具
 
-- ASN China：[asn](https://raw.githubusercontent.com/avhlune/Module/main/asn/ASN.China.sgmodule)
-- TG链接跳转客户端：[tgjump](https://raw.githubusercontent.com/avhlune/Module/main/tgjump/TG-Client-Jump.sgmodule)
 - 网络信息 · IP 纯净度：[netcheck](https://raw.githubusercontent.com/avhlune/Module/main/netcheck/NetworkInfo.sgmodule)
