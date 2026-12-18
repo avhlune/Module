@@ -36,7 +36,7 @@
     if (!/^[a-z]{2,3}(-[a-z0-9]{2,8})*$/i.test(target)) return finishOriginal();
 
     const url = new URL($request.url);
-    if (!/^\/(api\/timedtext)$/.test(url.pathname) || url.searchParams.has("tlang")) return finishOriginal();
+    if (!/^\/(api\/timedtext)$/.test(url.pathname)) return finishOriginal();
     const raw = $response?.body;
     if (typeof raw !== "string" || !raw || statusCode($response) !== 200) return finishOriginal();
     const sourceRaw = url.searchParams.get("lang") || "auto";
