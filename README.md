@@ -10,6 +10,7 @@
 - 高德地图去广告：[amap](https://raw.githubusercontent.com/avhlune/Module/main/amap/Amap.sgmodule)
 - Google CN 域名跳转：[googleredirect](https://raw.githubusercontent.com/avhlune/Module/main/googleredirect/GoogleCN.sgmodule)
 - 京东去广告与界面精简：[jd](https://raw.githubusercontent.com/avhlune/Module/main/jd/JDPure.sgmodule)
+- 美团 & 美团外卖去广告：[meituan](https://raw.githubusercontent.com/avhlune/Module/main/meituan/MeituanWaimai.sgmodule)
 - NodeSeek 签到：[nodeseek](https://raw.githubusercontent.com/avhlune/Module/main/nodeseek/NodeSeek.sgmodule)
 - 拼多多去广告与界面精简：[pdd](https://raw.githubusercontent.com/avhlune/Module/main/pdd/PDDPure.sgmodule)
 - QQ音乐去广告：[qqmusic](https://raw.githubusercontent.com/avhlune/Module/main/qqmusic/QQMusic.sgmodule)

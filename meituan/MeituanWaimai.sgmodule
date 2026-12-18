@@ -1,0 +1,44 @@
+#!name=美团 & 美团外卖去广告
+#!desc=拦截美团 / 美团外卖开屏与弹窗广告、首页品牌广告与广告素材，跳过广告视频下载。本地化整理：补全 MITM 主机（原模块遗漏 wmapi.meituan.com，导致开屏/弹窗规则难以生效）、blk_conf 版本号泛化、广告素材格式扩展、amdc 调度规则不再绑定固定 IP 与参数顺序；并自带美团 HTTPDNS 与广告统计域名拦截（原 HTTPDNS拦截器/广告平台拦截器，已并入）。
+#!author=奶思（Surge 本地化：avhlune）
+#!category=去广告
+#!homepage=https://github.com/fmz200/wool_scripts
+#!icon=https://raw.githubusercontent.com/fmz200/wool_scripts/main/icons/apps/Meituan-MeituanWaimai.png
+#!date=2026-12-18
+
+[Rule]
+# 自带 HTTPDNS 拦截（原 HTTPDNS拦截器，已并入）
+DOMAIN,httpdns.meituan.com,REJECT
+DOMAIN,httpdnsmultiapi.meituan.com,REJECT
+DOMAIN,httpdnsmultiapivip.meituan.com,REJECT
+# 美团系广告统计与上报（原广告平台拦截器，已并入）
+DOMAIN,al-log.d.meituan.net,REJECT
+DOMAIN,babel-statistics-android.d.meituan.net,REJECT
+DOMAIN,maplocatesdksnapshot.d.meituan.net,REJECT
+DOMAIN,metrics-picture.d.meituan.net,REJECT
+DOMAIN,route-stats.d.meituan.net,REJECT
+
+[Map Local]
+# 开屏 / 启动弹窗接口（需 MITM wmapi.meituan.com）
+(?i)^https?:\/\/wmapi\.meituan\.com\/api\/v7\/(loadInfo|openscreen|startpicture)(?:\?|$) data-type=text data="{}" status-code=200 header="Content-Type:application/json"
+
+# 广告素材（s3plus / flowplus 玲珑创意位）：图片/视频置 1px GIF
+(?i)^https?:\/\/(s3plus|flowplus)\.meituan\.net\/v\d\/\w+\/linglong\/[^\/]+\.(gif|jpe?g|png|webp|mp4) data-type=tiny-gif status-code=200
+
+# 首页 bizad 品牌广告图
+(?i)^https?:\/\/img\.meituan\.net\/bizad\/bizad_brandCpt_\d+\.jpg data-type=tiny-gif status-code=200
+
+# goodsawardpic 广告图
+(?i)^https?:\/\/img\.meituan\.net\/goodsawardpic\/[a-f0-9]+\.png\.webp data-type=tiny-gif status-code=200
+
+# ocean-blk-index 黑名单配置（版本号泛化，避免 73 升级后失效）
+(?i)^https?:\/\/s3plus\.meituan\.net\/ocean-blk-index\/index\/blk_conf_\d+\.json data-type=text data="{}" status-code=200 header="Content-Type:application/json"
+
+# 品牌广告视频 zip 包
+(?i)^https?:\/\/s3plus\.meituan\.net\/v1\/mss_\w+\/(brandcpt-vedio|waimai-alita)\/\w+\.zip data-type=text data="{}" status-code=200 header="Content-Type:application/json"
+
+# 高德 SDK 广告调度（美团内置 amap SDK，appkey=213807）：不限固定 IP 与参数顺序
+(?i)^http:\/\/(?:amdc\.m\.taobao\.com|(?:\d{1,3}\.){3}\d{1,3})\/amdc\/mobileDispatch\?.*appkey=213807(?:&|$) data-type=text data="{}" status-code=200 header="Content-Type:application/json"
+
+[MITM]
+hostname = %APPEND% wmapi.meituan.com, img.meituan.net, s3plus.meituan.net, flowplus.meituan.net
