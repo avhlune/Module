@@ -6,7 +6,8 @@
  *   - cron 定时签到：$request 不存在时，读取已存凭据发起签到
  *
  * 通知策略（2026-12 改）：
- *   - 凭据只在 Cookie 真的变化时提示一次，平时开 App 全静默
+ *   - 首次保存 Cookie 提示一次；之后打开 App 浏览时 Cookie 变化全部静默更新，不再重复提示
+ *   - 只有签到失败（登录态失效）且随后重新抓到 Cookie 时，补一条「登录已恢复」
  *   - 每日签到成功静默，失败才推送；失败后第一次成功补一条「已恢复」
  *   - 想每天看成功通知：cron 的 argument 里加 notify_ok=true
  */
@@ -77,16 +78,19 @@ function getCookie() {
             const cookie = $request.headers["Cookie"] || $request.headers["cookie"];
             if (cookie) {
                 const savedCookie = readVal(cookieKey) || "";
-                // 签名参数每次都变，只拿 Cookie 判断登录态是否变化
-                const changed = savedCookie !== cookie;
+                const failed = readVal(failKey) || "";
+                // App 的 Cookie 含会轮换的追踪/风控字段，且不同接口带的 Cookie 不完全相同，
+                // 不能拿整串 Cookie 做变更提示，否则每次开 App 都会弹窗。
+                // 这里始终静默刷新凭据，只在首次保存或登录失效后重新抓到 Cookie 时提示。
                 writeVal(cookie, cookieKey);
                 writeVal($request.url, urlKey);
-                if (changed) {
+                if (!savedCookie) {
+                    notify(scriptName, "凭据已保存 🟢", "已保存 Cookie，之后不再重复提示");
+                } else if (failed === "login") {
                     writeVal("", failKey);
-                    notify(scriptName, "凭据已更新 🟢",
-                        savedCookie ? "检测到登录态变化，已重新保存 Cookie" : "已保存 Cookie，之后不再重复提示");
+                    notify(scriptName, "登录已恢复 🟢", "已重新保存 Cookie，签到任务将恢复");
                 } else {
-                    log("Cookie 未变化，静默更新签名参数");
+                    log("Cookie 已静默更新");
                 }
             }
         }
@@ -124,13 +128,13 @@ function checkIn() {
         }
     };
 
-    function fail(subtitle, body) {
-        writeVal("1", failKey);
+    function fail(subtitle, body, reason) {
+        writeVal(reason || "1", failKey);
         notify("小黑盒签到", subtitle, body);
     }
 
     function ok(subtitle, body) {
-        const hadFailed = readVal(failKey) === "1";
+        const hadFailed = (readVal(failKey) || "") !== "";
         writeVal("", failKey);
         if (hadFailed) notify("小黑盒签到", "签到已恢复 ✅", body);
         else if (notifyOk) notify("小黑盒签到", subtitle, body);
@@ -148,7 +152,7 @@ function checkIn() {
                         const streak = (res.result && res.result.sign_in_streak) || 1;
                         ok("签到成功 🎉", "已连续签到 " + streak + " 天");
                     } else if (res.status === "login") {
-                        fail("登录态失效 ❌", "请打开小黑盒 App 重新触发抓包");
+                        fail("登录态失效 ❌", "请打开小黑盒 App 重新触发抓包", "login");
                     } else if (res.msg && res.msg.indexOf("已签到") !== -1) {
                         ok("今日已签到 ℹ️", res.msg);
                     } else {

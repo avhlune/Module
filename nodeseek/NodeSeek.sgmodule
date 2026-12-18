@@ -1,11 +1,12 @@
 #!name=NodeSeek 签到
-#!desc=Cookie 捕获 + 每日定时签到（增强版）。默认每天 10:00、随机鸡腿；登录态变化才提示一次，签到成功静默，失败才推送，失败后恢复补一条。新增 Telegram Bot 推送、手动填写 Cookie、每日去重。
+#!desc=Cookie 捕获 + 每日定时签到（增强版）。默认每天 10:00、随机鸡腿；Cookie 首次保存提示一次，之后浏览静默更新；登录失效后重新抓到 Cookie 会提示恢复；签到成功静默，失败才推送，失败后恢复补一条。新增 Telegram Bot 推送、手动填写 Cookie、每日去重。
 #!author=Nullwhy / Curtinp118，增强参考 zhiaon（Surge 本地化：avhlune）
+#!version=v2.1.0
 #!homepage=https://github.com/Nullwhy/Egern
 #!icon=https://raw.githubusercontent.com/avhlune/icon/main/images/NodeSeek.png
 #!category=签到
 #!arguments=签到时间:0 10 * * *,固定鸡腿:false,成功也通知:false,抓取Cookie:true,每日去重:true,TG_Bot_Token:-,TG_Chat_ID:-,手动Cookie:-
-#!arguments-desc=【签到时间】五段 Cron，默认 0 10 * * *（每天 10:00，按设备时区）。\n\n【固定鸡腿】true 固定鸡腿；false 随机鸡腿（默认）。\n\n【成功也通知】true 每天签到成功也推送；false 只在失败、失败后恢复、登录态变化时推送（默认）。\n\n【抓取Cookie】true 访问 NodeSeek 时自动保存登录请求头（默认）；保存成功后可改 false，已保存的不会删除。\n\n【每日去重】true 同一账号北京时间当天已签到成功就不再发请求（默认）；false 每次 cron 都请求。\n\n【TG_Bot_Token】Telegram Bot Token（@BotFather 获取，形如 123456:ABC...），- 表示不推送。\n\n【TG_Chat_ID】接收消息的 chat_id（个人、群或频道），- 表示不推送。Token 与 Chat ID 都填了才推送，推送内容与本机通知一致。\n\n【手动Cookie】浏览器复制的完整单行 Cookie，- 表示使用自动抓取值。填写后优先于自动抓取值；不要含换行或双引号。参数值保存在 Surge 本机，勿外传截图。
+#!arguments-desc=【签到时间】五段 Cron，默认 0 10 * * *（每天 10:00，按设备时区）。\n\n【固定鸡腿】true 固定鸡腿；false 随机鸡腿（默认）。\n\n【成功也通知】true 每天签到成功也推送；false 只在失败、失败后恢复、登录态失效后重新抓取时推送（默认）。\n\n【抓取Cookie】true 访问 NodeSeek 时自动保存登录请求头（默认）；保存成功后可改 false，已保存的不会删除。\n\n【每日去重】true 同一账号北京时间当天已签到成功就不再发请求（默认）；false 每次 cron 都请求。\n\n【TG_Bot_Token】Telegram Bot Token（@BotFather 获取，形如 123456:ABC...），- 表示不推送。\n\n【TG_Chat_ID】接收消息的 chat_id（个人、群或频道），- 表示不推送。Token 与 Chat ID 都填了才推送，推送内容与本机通知一致。\n\n【手动Cookie】浏览器复制的完整单行 Cookie，- 表示使用自动抓取值。填写后优先于自动抓取值；不要含换行或双引号。参数值保存在 Surge 本机，勿外传截图。
 
 [Script]
 NodeSeek Cookie = type=http-response, pattern=^https://www\.nodeseek\.com/api/account/getInfo/, script-path=https://raw.githubusercontent.com/avhlune/Module/main/nodeseek/NodeSeek.js, requires-body=0, timeout=30, argument=capture={{{抓取Cookie}}}

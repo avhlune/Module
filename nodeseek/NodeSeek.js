@@ -6,7 +6,8 @@
  * Surge 本地化：avhlune
  *
  * 通知策略：
- *   - Cookie 只在「登录态真的变了」时提示一次，之后浏览页面全静默
+ *   - Cookie 首次保存提示一次；之后浏览页面（含 Cookie/签名轮换）全静默，只更新存储
+ *   - 签到遇到登录态失效（401/302）后，重新抓到 Cookie 时补一条「登录态已恢复」
  *   - 每日签到成功静默，只有失败（风控 / 500 / 网络 / 缺 Cookie）才推送
  *   - 失败后的第一次成功会补一条「已恢复」，之后继续静默
  *   - 想每天都看成功通知：argument 里 notify_ok=true
@@ -182,10 +183,18 @@ function buildAttendHeaders(saved) {
   return headers;
 }
 
-// 只比对「登录态」相关的字段。refract-sign / refract-key 每次请求都在变，
-// 拿它们做指纹会导致每个页面都判成「Cookie 成功」。
+// 登录态只看 Cookie（按字段排序后），refract-sign / refract-key 每次请求都在变，不参与比较。
+function normalizeCookie(cookie) {
+  return String(cookie || "")
+    .split(";")
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .sort()
+    .join("; ");
+}
+
 function fingerprintOf(saved) {
-  return [saved.Cookie || "", saved["User-Agent"] || "", saved["refract-key"] || ""].join("|");
+  return hashOf(normalizeCookie(saved.Cookie || ""));
 }
 
 // 去重用的短指纹：只看 Cookie，不把 Cookie 原文写进去重记录
@@ -242,7 +251,8 @@ function captureHeaders() {
   }
 
   const fingerprint = fingerprintOf(saved);
-  const previous = $persistentStore.read(FP_KEY) || "";
+  const previousRaw = $persistentStore.read(STORE_KEY) || "";
+  const failed = $persistentStore.read(FAIL_KEY) || "";
 
   if (!$persistentStore.write(raw, STORE_KEY)) {
     notify("Cookie 保存失败", "写入持久化存储失败，签到可能会失败");
@@ -250,17 +260,28 @@ function captureHeaders() {
     return;
   }
 
-  if (fingerprint === previous) {
-    log("仅签名类字段变化，已静默更新请求头");
+  $persistentStore.write(fingerprint, FP_KEY);
+
+  if (!previousRaw) {
+    // 首次保存：提示一次，之后浏览页面静默更新
+    let body = "已保存登录状态，之后不再重复提示";
+    if (manualCookie()) body += "（当前优先使用手动 Cookie 参数）";
+    notify("Cookie 已保存", body);
     finish({});
     return;
   }
 
-  $persistentStore.write(fingerprint, FP_KEY);
-  $persistentStore.write("", FAIL_KEY);
-  let body = previous ? "登录态发生变化，已重新保存请求头" : "已保存登录状态，之后不再重复提示";
-  if (manualCookie()) body += "（当前优先使用手动 Cookie 参数）";
-  notify("Cookie 已更新", body);
+  if (failed === "login") {
+    $persistentStore.write("", FAIL_KEY);
+    let body = "登录态已恢复，已重新保存请求头";
+    if (manualCookie()) body += "（当前优先使用手动 Cookie 参数）";
+    notify("Cookie 已更新", body);
+    finish({});
+    return;
+  }
+
+  // Cookie 的轮换字段 / 签名类字段 / 不同接口的差异字段都不提示，静默更新
+  log("仅签名或 Cookie 变化，已静默更新请求头");
   finish({});
 }
 
@@ -335,7 +356,7 @@ function checkIn() {
       const already = /已完成签到|已签到|重复/.test(message);
 
       if ((status >= 200 && status < 300) || already) {
-        const hadFailed = $persistentStore.read(FAIL_KEY) === "1";
+        const hadFailed = ($persistentStore.read(FAIL_KEY) || "") !== "";
         $persistentStore.write("", FAIL_KEY);
         $persistentStore.write(JSON.stringify({ day: today, account, status: "ok", at: Date.now() }), DAILY_KEY);
         if (already) {
@@ -352,15 +373,18 @@ function checkIn() {
         return;
       }
 
-      $persistentStore.write("1", FAIL_KEY);
       $persistentStore.write(JSON.stringify({ day: today, account, status: "fail", http: status, at: Date.now() }), DAILY_KEY);
-      if (status === 403) {
+      if (status === 401 || status === 302) {
+        $persistentStore.write("login", FAIL_KEY);
+        notify("登录态失效", `HTTP ${status}，请打开 NodeSeek 重新保存 Cookie${manual ? "或更新手动 Cookie 参数" : ""}`);
+      } else if (status === 403) {
+        $persistentStore.write("1", FAIL_KEY);
         notify("被风控", "403，请稍后重试");
       } else if (status === 500) {
+        $persistentStore.write("1", FAIL_KEY);
         notify("服务器错误", `500${message ? "：" + message : ""}`);
-      } else if (status === 401 || status === 302) {
-        notify("登录态失效", `HTTP ${status}，请打开 NodeSeek 重新保存 Cookie${manual ? "或更新手动 Cookie 参数" : ""}`);
       } else {
+        $persistentStore.write("1", FAIL_KEY);
         notify("签到失败", `HTTP ${status}${message ? "：" + message : ""}`);
       }
       finish();
