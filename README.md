@@ -28,6 +28,6 @@
 - 小黑盒签到：[heybox](https://raw.githubusercontent.com/avhlune/Module/main/heybox/xiaoheihe-checkin.sgmodule)
 - NodeSeek 签到：[nodeseek](https://raw.githubusercontent.com/avhlune/Module/main/nodeseek/NodeSeek.sgmodule)
 
-## 工具
+## 面板
 
 - 网络信息 · IP 纯净度：[netcheck](https://raw.githubusercontent.com/avhlune/Module/main/netcheck/NetworkInfo.sgmodule)
