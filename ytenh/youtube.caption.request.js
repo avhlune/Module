@@ -6,6 +6,7 @@ if (lang !== "off" && !u.searchParams.has("tlang")) {
   const source = u.searchParams.get("lang") || "";
   if (source.split(/[-_]/)[0].toLowerCase() !== lang.split(/[-_]/)[0].toLowerCase()) {
     u.searchParams.set("tlang", lang);
+    u.searchParams.set("subtype", "Official");
   }
 }
 $done({ url: u.toString() });
