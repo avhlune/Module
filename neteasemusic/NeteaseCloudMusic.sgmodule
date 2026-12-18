@@ -20,6 +20,11 @@ DOMAIN,ipv6.music.163.com,REJECT
 # 并入（RuleHub NeteaseMusic）
 DOMAIN,iad.g.163.com,REJECT
 DOMAIN,iad.service.163.org,REJECT
+# 自带 HTTPDNS 拦截（原 HTTPDNS拦截器，已并入）
+DOMAIN,httpdns.music.163.com,REJECT
+DOMAIN,httpdns.n.netease.com,REJECT
+DOMAIN,httpdns-sdk.n.netease.com,REJECT
+DOMAIN,music.httpdns.c.163.com,REJECT
 
 [Map Local]
 (?i)^https?:\/\/interface\d?\.music\.163\.com\/e?api\/(ocpc\/)?ad\/ data-type=text data="" status-code=200 header="Content-Type:text/plain"

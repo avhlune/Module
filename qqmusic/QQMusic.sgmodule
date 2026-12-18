@@ -40,6 +40,9 @@ IP-CIDR,120.222.240.171/32,REJECT,no-resolve
 # 并入（可莉已装版）
 DOMAIN,mc.tencentmusic.com,REJECT
 DOMAIN,tmeadquic.y.qq.com,REJECT
+# 自带 HTTPDNS 拦截（原 HTTPDNS拦截器，已并入）
+DOMAIN,httpdns.kg.qq.com,REJECT
+DOMAIN,tp2p.kg.qq.com,REJECT
 
 [URL Rewrite]
 ^https?:\/\/us\.l\.qq\.com\/exapp - reject

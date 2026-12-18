@@ -9,8 +9,6 @@
 - DualSubs YouTube 双语字幕：[dualsubs](https://raw.githubusercontent.com/avhlune/Module/main/dualsubs/DualSubs.YouTube.sgmodule)
 - 高德地图去广告：[amap](https://raw.githubusercontent.com/avhlune/Module/main/amap/Amap.sgmodule)
 - Google CN 域名跳转：[googleredirect](https://raw.githubusercontent.com/avhlune/Module/main/googleredirect/GoogleCN.sgmodule)
-- 广告平台拦截器：[adplatform](https://raw.githubusercontent.com/avhlune/Module/main/adplatform/AdPlatform.sgmodule)
-- HTTPDNS拦截器：[httpdns](https://raw.githubusercontent.com/avhlune/Module/main/httpdns/HTTPDNS.sgmodule)
 - 京东去广告与界面精简：[jd](https://raw.githubusercontent.com/avhlune/Module/main/jd/JDPure.sgmodule)
 - NodeSeek 签到：[nodeseek](https://raw.githubusercontent.com/avhlune/Module/main/nodeseek/NodeSeek.sgmodule)
 - 拼多多去广告与界面精简：[pdd](https://raw.githubusercontent.com/avhlune/Module/main/pdd/PDDPure.sgmodule)
