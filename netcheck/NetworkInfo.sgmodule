@@ -1,6 +1,6 @@
 #!name=网络信息 · IP 纯净度
 #!desc=按经典网络信息面板排版，合并展示国内直连、代理入口、真实落地与 IP 纯净度。以 ip-api.com 为真实落地参考并自动追踪最终节点名；同 IP 用 IPPure，出口不同时可选填 ipapi.is 免费 Key 自动补查真实落地风控。
-#!category=面板
+#!category=工具
 #!author=avhlune
 #!homepage=https://github.com/avhlune/Module
 #!arguments=Proxy:跟随规则,MarkIP:false,ShowDirect:true,ShowEntrance:true,ShowIPv6:false,ShowTime:true,IpapiKey:未设置

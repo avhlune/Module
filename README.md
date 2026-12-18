@@ -5,7 +5,7 @@
 - Bilibili去广告：[biliad](https://raw.githubusercontent.com/avhlune/Module/main/biliad/BiliBili.ADBlock.sgmodule)
 - 高德地图去广告：[amap](https://raw.githubusercontent.com/avhlune/Module/main/amap/Amap.sgmodule)
 - 京东去广告：[jd](https://raw.githubusercontent.com/avhlune/Module/main/jd/JDPure.sgmodule)
-- 美团去广告：[meituan](https://raw.githubusercontent.com/avhlune/Module/main/meituan/MeituanWaimai.sgmodule)
+- 美团 & 美团外卖去广告：[meituan](https://raw.githubusercontent.com/avhlune/Module/main/meituan/MeituanWaimai.sgmodule)
 - 拼多多去广告：[pdd](https://raw.githubusercontent.com/avhlune/Module/main/pdd/PDDPure.sgmodule)
 - QQ音乐去广告：[qqmusic](https://raw.githubusercontent.com/avhlune/Module/main/qqmusic/QQMusic.sgmodule)
 - 淘宝去广告：[taobao](https://raw.githubusercontent.com/avhlune/Module/main/taobao/Taobao.sgmodule)
@@ -19,7 +19,7 @@
 
 - Bilibili增强：[bilienh](https://raw.githubusercontent.com/avhlune/Module/main/bilienh/Biliverse.Enhanced.sgmodule)
 - Google CN 域名跳转：[googleredirect](https://raw.githubusercontent.com/avhlune/Module/main/googleredirect/GoogleCN.sgmodule)
-- YouTube 增强：[ytenh](https://raw.githubusercontent.com/avhlune/Module/main/ytenh/YouTube.Enhance.sgmodule)
+- YouTube去广告+翻译：[YouTube](https://raw.githubusercontent.com/avhlune/Module/main/dualsubs/DualSubs.YouTube.sgmodule)
 
 ## 签到
 
@@ -28,6 +28,8 @@
 - 小黑盒签到：[heybox](https://raw.githubusercontent.com/avhlune/Module/main/heybox/xiaoheihe-checkin.sgmodule)
 - NodeSeek 签到：[nodeseek](https://raw.githubusercontent.com/avhlune/Module/main/nodeseek/NodeSeek.sgmodule)
 
-## 面板
+## 工具
 
+- ASN China：[asn](https://raw.githubusercontent.com/avhlune/Module/main/asn/ASN.China.sgmodule)
+- TG链接跳转客户端：[tgjump](https://raw.githubusercontent.com/avhlune/Module/main/tgjump/TG-Client-Jump.sgmodule)
 - 网络信息 · IP 纯净度：[netcheck](https://raw.githubusercontent.com/avhlune/Module/main/netcheck/NetworkInfo.sgmodule)

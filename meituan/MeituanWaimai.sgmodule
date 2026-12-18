@@ -1,4 +1,4 @@
-#!name=美团去广告
+#!name=美团 & 美团外卖去广告
 #!desc=拦截美团 / 美团外卖开屏与弹窗广告、首页品牌广告与广告素材，跳过广告视频下载。本地化整理：补全 MITM 主机（原模块遗漏 wmapi.meituan.com，导致开屏/弹窗规则难以生效）、blk_conf 版本号泛化、广告素材格式扩展、amdc 调度规则不再绑定固定 IP 与参数顺序；并自带美团 HTTPDNS 与广告统计域名拦截（原 HTTPDNS拦截器/广告平台拦截器，已并入）。
 #!author=奶思（Surge 本地化：avhlune）
 #!category=去广告
