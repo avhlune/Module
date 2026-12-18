@@ -22,4 +22,4 @@
 - 闲鱼去广告：[xianyu](https://raw.githubusercontent.com/avhlune/Module/main/xianyu/Xianyu.sgmodule)
 - 小黑盒签到：[heybox](https://raw.githubusercontent.com/avhlune/Module/main/heybox/xiaoheihe-checkin.sgmodule)
 - 小象超市去广告：[xiaoxiang](https://raw.githubusercontent.com/avhlune/Module/main/xiaoxiang/iMaiCai.sgmodule)
-- YouTube 增强：[ytenh](https://raw.githubusercontent.com/avhlune/Module/main/ytenh/YouTube.Enhance.sgmodule)
+- YouTube 增强 + 双语字幕：[ytenh](https://raw.githubusercontent.com/avhlune/Module/main/ytenh/YouTube.Enhance.sgmodule)
